@@ -1,10 +1,12 @@
 // MyAstroDisplay - the setup screen, shown until the screen is paired.
 //
-// Its texts are built in, in English: before pairing the screen has no server to get translated
-// labels from (CLAUDE.md, section 3 relaxation).
+// The Wi-Fi and server steps are in built-in English: no server is known yet to get translated
+// labels from. The pairing step shows the server's labels, which the caller picks (ADR 0004).
 #pragma once
 
 #include <lvgl.h>
+
+#include <string>
 
 namespace mad {
 
@@ -20,5 +22,10 @@ lv_obj_t* setup_screen_create();
 
 // Shows the screen at the given stage.
 void setup_screen_show(SetupStage stage);
+
+// Shows the pairing code ("123 456"; empty while one is being asked for), with its title and
+// hint. problem, when not null, is shown under the code.
+void setup_screen_show_pairing(const char* title, const std::string& code, const char* hint,
+                               const char* problem);
 
 }  // namespace mad

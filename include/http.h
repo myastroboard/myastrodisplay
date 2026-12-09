@@ -24,6 +24,7 @@ struct HttpResponse {
     std::string body;
     std::string etag;
     std::optional<int> retry_after_s;
+    std::string date;  // The Date header: the screen's clock (no NTP, no third party).
 };
 
 // Cloudflare Access service token, sent on every request when both parts are set.

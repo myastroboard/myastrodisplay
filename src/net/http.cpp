@@ -68,8 +68,8 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
         MAD_LOGW(kTag, "%s: invalid request", request.path.c_str());
         return response;
     }
-    const char* collected[] = {"ETag", "Retry-After"};
-    http.collectHeaders(collected, 2);
+    const char* collected[] = {"ETag", "Retry-After", "Date"};
+    http.collectHeaders(collected, 3);
 
     http.addHeader("Accept", "application/json");
     http.addHeader("X-MyAstroDisplay-Firmware", MAD_FIRMWARE_VERSION);
@@ -105,6 +105,7 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
     response.body = http.getString().c_str();
     response.etag = http.header("ETag").c_str();
     response.retry_after_s = parse_retry_after(http.header("Retry-After"));
+    response.date = http.header("Date").c_str();
     http.end();
     MAD_LOGD(kTag, "%s: %d (%u bytes)", request.path.c_str(), code,
              static_cast<unsigned>(response.body.size()));

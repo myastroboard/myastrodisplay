@@ -18,6 +18,9 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Translations from MyAstroBoard: `MAD1 LANG` sets the language, the server's labels are kept for
   pairing and offline use, decimals follow the language, fonts cover Latin Extended-A
   ([ADR 0004](docs/adr/0004-translations.md)).
+- Pairing (6-digit code on screen, renewed when it expires) and the *Now* screen polled from
+  `/summary` with ETag, `Retry-After` and revocation back to pairing; the clock comes from the
+  server's `Date` header, no NTP ([ADR 0005](docs/adr/0005-clock-from-server.md)).
 
 ### Fixes
 

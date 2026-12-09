@@ -13,6 +13,9 @@ lv_obj_t* now_screen_create();
 // Makes it the active screen.
 void now_screen_show();
 
+// A line in place of the "Now" title while the server cannot be reached; null clears it.
+void now_screen_set_problem(const char* problem);
+
 // Shows a summary. Unknown values read "-"; texts come from summary.labels, English otherwise.
 void now_screen_update(const Summary& summary);
 

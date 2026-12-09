@@ -6,6 +6,8 @@
 
 #include <lvgl.h>
 
+#include <string>
+
 #include "fonts.h"
 #include "format.h"
 
@@ -25,6 +27,15 @@ struct Widgets {
 };
 
 Widgets g_widgets;
+std::string g_title_text = "Now";
+std::string g_problem_text;
+
+void show_title() {
+    const bool problem = !g_problem_text.empty();
+    lv_label_set_text(g_widgets.title, problem ? g_problem_text.c_str() : g_title_text.c_str());
+    lv_obj_set_style_text_color(g_widgets.title,
+                                problem ? lv_color_hex(0xFFD27A) : lv_color_white(), 0);
+}
 
 constexpr int32_t kMargin = 8;
 constexpr int32_t kColumnWidth = 112;
@@ -90,6 +101,7 @@ lv_obj_t* now_screen_create() {
     lv_obj_align(w.moon_label, LV_ALIGN_BOTTOM_RIGHT, -kMargin, -30);
     w.moon_value = make_label(screen, &mad_font_20, kColumnWidth);
     lv_obj_align(w.moon_value, LV_ALIGN_BOTTOM_RIGHT, -kMargin, -6);
+    show_title();
     return screen;
 }
 
@@ -99,13 +111,19 @@ void now_screen_show() {
     }
 }
 
+void now_screen_set_problem(const char* problem) {
+    g_problem_text = problem != nullptr ? problem : "";
+    show_title();
+}
+
 void now_screen_update(const Summary& summary) {
     const Widgets& w = g_widgets;
     const Verdict verdict = summary.now.verdict;
 
     lv_obj_set_style_bg_color(w.screen, verdict_color(verdict), 0);
 
-    lv_label_set_text(w.title, summary.label("now", "Now"));
+    g_title_text = summary.label("now", "Now");
+    show_title();
     lv_label_set_text(
         w.location, summary.location.name.empty() ? kUnknownValue : summary.location.name.c_str());
     lv_label_set_text(w.score, format_number(summary.now.score).c_str());

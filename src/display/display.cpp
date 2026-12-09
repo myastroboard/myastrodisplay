@@ -27,6 +27,26 @@ constexpr uint32_t kBacklightHz = 5000;
 constexpr uint8_t kBacklightBits = 10;
 
 esp_lcd_panel_handle_t g_panel = nullptr;
+int g_rotation = 0;
+
+// The ST7789 RAM is 240x320 for a 240x240 glass: mirroring the rows moves the picture by 80 rows,
+// which the gap puts back. With swap_xy the rows are addressed as x, so the gap moves to x.
+struct Orientation {
+    int degrees;
+    bool swap_xy;
+    bool mirror_x;
+    bool mirror_y;
+    int gap_x;
+    int gap_y;
+};
+constexpr int kRamRows = 320;
+constexpr int kRowGap = kRamRows - MAD_LCD_HEIGHT;
+constexpr Orientation kOrientations[] = {
+    {0, false, false, false, 0, 0},
+    {90, true, true, false, 0, 0},
+    {180, false, true, true, 0, kRowGap},
+    {270, true, false, true, kRowGap, 0},
+};
 
 bool on_transfer_done(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t*, void* user_ctx) {
     lv_display_flush_ready(static_cast<lv_display_t*>(user_ctx));
@@ -120,6 +140,30 @@ void display_set_brightness(uint8_t percent) {
     }
     const uint32_t max_duty = (1u << kBacklightBits) - 1;
     ledcWrite(MAD_LCD_PIN_BL, max_duty * percent / 100);
+}
+
+void display_set_rotation(int degrees) {
+    for (const Orientation& o : kOrientations) {
+        if (o.degrees != degrees) {
+            continue;
+        }
+        if (g_panel != nullptr) {
+            esp_lcd_panel_swap_xy(g_panel, o.swap_xy);
+            esp_lcd_panel_mirror(g_panel, o.mirror_x, o.mirror_y);
+            esp_lcd_panel_set_gap(g_panel, o.gap_x, o.gap_y);
+            lv_obj_invalidate(lv_screen_active());  // Redraw everything the new way round.
+        }
+        if (g_rotation != degrees) {
+            MAD_LOGI(kTag, "rotation %d", degrees);
+        }
+        g_rotation = degrees;
+        return;
+    }
+    MAD_LOGW(kTag, "ignoring rotation %d", degrees);
+}
+
+int display_rotation() {
+    return g_rotation;
 }
 
 void display_sleep() {

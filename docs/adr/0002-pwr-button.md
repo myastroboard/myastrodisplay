@@ -17,7 +17,7 @@ a tap and a long hold come from the same contact.
 | Button | Short press | Long press |
 |---|---|---|
 | PWR | Sleep: backlight and panel off, Wi-Fi off, deep sleep, PWR wakes it up | 3 s: power off (BAT_EN low) |
-| BOOT | - | 10 s: factory reset (erases Wi-Fi, server, token: from M2) |
+| BOOT | - | 10 s: factory reset (erases Wi-Fi, server, token, rotation) |
 | PLUS | - | - |
 
 - Sleep is deep sleep with BAT_EN frozen high, so it is sleep on battery too. Waking up is a reboot:

@@ -49,14 +49,54 @@ Verdict parse_verdict(JsonVariantConst value) {
     return Verdict::Unknown;
 }
 
+std::optional<int> brightness(JsonVariantConst value) {
+    std::optional<int> pct = opt_int(value);
+    if (!pct || *pct < kMinBrightnessPct || *pct > kMaxBrightnessPct) {
+        return std::nullopt;
+    }
+    return pct;
+}
+
+// The "display" block, all or nothing: a part the firmware cannot read means firmware defaults,
+// never a guessed value. A null "dim" is valid (no dimming).
+std::optional<DisplaySettings> parse_display(JsonVariantConst value) {
+    JsonObjectConst block = value.as<JsonObjectConst>();
+    if (block.isNull()) {
+        return std::nullopt;
+    }
+    DisplaySettings settings;
+    const std::optional<int> day = brightness(block["brightness_pct"]);
+    if (!day) {
+        return std::nullopt;
+    }
+    settings.brightness_pct = *day;
+
+    JsonVariantConst dim = block["dim"];
+    if (!dim.isNull()) {
+        const std::optional<int> start = parse_hhmm(dim["start"].as<const char*>());
+        const std::optional<int> end = parse_hhmm(dim["end"].as<const char*>());
+        const std::optional<int> level = brightness(dim["brightness_pct"]);
+        if (!start || !end || !level || *start == *end) {
+            return std::nullopt;
+        }
+        settings.dim = DimWindow{*start, *end, *level};
+    }
+
+    JsonVariantConst rotation = block["rotation"];
+    if (!rotation.isNull()) {  // Missing: an older server, 0.
+        const std::optional<int> degrees = opt_int(rotation);
+        if (!degrees || !is_valid_rotation(*degrees)) {
+            return std::nullopt;
+        }
+        settings.rotation = *degrees;
+    }
+    return settings;
+}
+
 }  // namespace
 
 const char* Summary::label(const char* key, const char* fallback) const {
-    auto found = labels.find(key);
-    if (found == labels.end() || found->second.empty()) {
-        return fallback;
-    }
-    return found->second.c_str();
+    return label_or(labels, key, fallback);
 }
 
 ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
@@ -93,6 +133,8 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
     parsed.now.transparency = opt_float(now["transparency"]);
 
     parsed.moon_phase_pct = opt_int(root["night"]["moon"]["phase_pct"]);
+
+    parsed.display = parse_display(root["display"]);
 
     for (JsonPairConst pair : root["labels"].as<JsonObjectConst>()) {
         if (pair.value().is<const char*>()) {

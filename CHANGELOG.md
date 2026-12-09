@@ -11,6 +11,13 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - M0: the *Now* screen (score, verdict colour, clouds, Moon) drawn with LVGL 9 on the Waveshare
   ESP32-S3-Touch-LCD-1.54 from the sample summary; pins and sources in `docs/hardware.md`.
 - M0: touch, buttons, and PWR sleep / power off ([ADR 0002](docs/adr/0002-pwr-button.md)).
+- Setup over USB from the installer page: Wi-Fi by Improv Serial, server address checked against
+  `/info` ([docs/setup-protocol.md](docs/setup-protocol.md)); BOOT 10 s erases all settings.
+- Display settings from MyAstroBoard (brightness, dimming window, rotation with touch following
+  it); the rotation is kept across restarts.
+- Translations from MyAstroBoard: `MAD1 LANG` sets the language, the server's labels are kept for
+  pairing and offline use, decimals follow the language, fonts cover Latin Extended-A
+  ([ADR 0004](docs/adr/0004-translations.md)).
 
 ### Fixes
 

@@ -2,13 +2,16 @@
 //
 // Contract: MyAstroBoard docs/MYASTRODISPLAY.md. A JSON null or a missing value stays empty
 // (std::nullopt) and is shown as "-", never as 0. Unknown fields are ignored.
-// M0 reads what the "Now" screen shows; later milestones add the other blocks.
+// Read so far: what the "Now" screen shows, and the display settings.
 #pragma once
 
 #include <cstddef>
 #include <map>
 #include <optional>
 #include <string>
+
+#include "display_settings.h"
+#include "labels.h"
 
 namespace mad {
 
@@ -37,7 +40,9 @@ struct Summary {
     Location location;
     NowConditions now;
     std::optional<int> moon_phase_pct;
-    std::map<std::string, std::string> labels;
+    Labels labels;
+    // Empty when the server sent no valid "display" block: firmware defaults apply.
+    std::optional<DisplaySettings> display;
 
     // The translated label for key, or fallback (English) when the server did not send it.
     const char* label(const char* key, const char* fallback) const;

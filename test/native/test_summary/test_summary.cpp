@@ -172,6 +172,72 @@ void test_label_fallback() {
     TEST_ASSERT_EQUAL_STRING("Dawn", summary.label("dawn", "Dawn"));
 }
 
+/** The display block is read: day brightness and a dimming window crossing midnight. */
+void test_display_settings_read() {
+    const std::string json = read_fixture();
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_TRUE(summary.display.has_value());
+    TEST_ASSERT_EQUAL_INT(80, summary.display->brightness_pct);
+    TEST_ASSERT_TRUE(summary.display->dim.has_value());
+    TEST_ASSERT_EQUAL_INT(22 * 60, summary.display->dim->start_min);
+    TEST_ASSERT_EQUAL_INT(7 * 60, summary.display->dim->end_min);
+    TEST_ASSERT_EQUAL_INT(10, summary.display->dim->brightness_pct);
+    TEST_ASSERT_EQUAL_INT(0, summary.display->rotation);
+}
+
+/** A rotation is read when valid; an older server without one means 0. */
+void test_display_rotation() {
+    Summary summary;
+    std::string json =
+        R"({"api": 1, "display": {"brightness_pct": 80, "dim": null, "rotation": 270}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(270, summary.display->rotation);
+
+    json = R"({"api": 1, "display": {"brightness_pct": 80, "dim": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(0, summary.display->rotation);
+}
+
+/** A null dim means no dimming; a missing block means firmware defaults. */
+void test_display_settings_optional_parts() {
+    Summary summary;
+    std::string json = R"({"api": 1, "display": {"brightness_pct": 55, "dim": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(55, summary.display->brightness_pct);
+    TEST_ASSERT_FALSE(summary.display->dim.has_value());
+
+    json = R"({"api": 1})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_FALSE(summary.display.has_value());
+}
+
+/** A display block the firmware cannot read falls back to defaults as a whole. */
+void test_display_settings_invalid() {
+    const char* cases[] = {
+        R"({"api": 1, "display": {"brightness_pct": 4}})",
+        R"({"api": 1, "display": {"brightness_pct": 101}})",
+        R"({"api": 1, "display": {"brightness_pct": "80"}})",
+        R"({"api": 1, "display": {"dim": null}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "22:00", "end": "22:00", "brightness_pct": 10}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "25:00", "end": "07:00", "brightness_pct": 10}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 0}}})",
+        R"({"api": 1, "display": "bright"})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "rotation": 45}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "rotation": "90"}})",
+    };
+    for (const char* json : cases) {
+        Summary summary;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(as_int(ParseError::None),
+                                      as_int(mad::parse_summary(json, std::strlen(json), summary)),
+                                      json);
+        TEST_ASSERT_FALSE_MESSAGE(summary.display.has_value(), json);
+    }
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_sample_payload_is_read);
@@ -183,5 +249,9 @@ int main() {
     RUN_TEST(test_number_types);
     RUN_TEST(test_rejected_bodies_keep_previous_summary);
     RUN_TEST(test_label_fallback);
+    RUN_TEST(test_display_settings_read);
+    RUN_TEST(test_display_settings_optional_parts);
+    RUN_TEST(test_display_rotation);
+    RUN_TEST(test_display_settings_invalid);
     return UNITY_END();
 }

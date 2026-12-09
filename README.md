@@ -4,9 +4,9 @@ A small desk screen that answers "is tonight worth it?" at a glance, and follows
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
 family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.10).
 
-> **Status: M0 (proof of concept).** The firmware draws the *Now* screen from the sample payload
-> embedded at build time, reads touch and buttons, and sleeps or powers off with PWR; no Wi-Fi yet.
-> The server side (M1) is done in MyAstroBoard.
+> **Status: M2 in progress.** M0 runs on the board (*Now* screen, touch, buttons, PWR). Setup over
+> USB (Wi-Fi, server address) is written; pairing, polling and the other screens come next. The
+> server side (M1) is done in MyAstroBoard.
 
 ## Hardware
 

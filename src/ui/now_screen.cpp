@@ -13,6 +13,7 @@ namespace mad {
 namespace {
 
 struct Widgets {
+    lv_obj_t* screen = nullptr;
     lv_obj_t* title = nullptr;
     lv_obj_t* location = nullptr;
     lv_obj_t* score = nullptr;
@@ -55,13 +56,14 @@ lv_obj_t* make_label(lv_obj_t* parent, const lv_font_t* font, int32_t width) {
 
 }  // namespace
 
-void now_screen_create() {
-    lv_obj_t* screen = lv_screen_active();
+lv_obj_t* now_screen_create() {
+    lv_obj_t* screen = lv_obj_create(nullptr);
+    g_widgets.screen = screen;
     lv_obj_set_scrollable(screen, false);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(screen, verdict_color(Verdict::Unknown), 0);
 
-    const int32_t full_width = lv_obj_get_content_width(screen) - 2 * kMargin;
+    const int32_t full_width = lv_display_get_horizontal_resolution(nullptr) - 2 * kMargin;
     Widgets& w = g_widgets;
 
     w.title = make_label(screen, &mad_font_14, full_width);
@@ -88,13 +90,20 @@ void now_screen_create() {
     lv_obj_align(w.moon_label, LV_ALIGN_BOTTOM_RIGHT, -kMargin, -30);
     w.moon_value = make_label(screen, &mad_font_20, kColumnWidth);
     lv_obj_align(w.moon_value, LV_ALIGN_BOTTOM_RIGHT, -kMargin, -6);
+    return screen;
+}
+
+void now_screen_show() {
+    if (lv_screen_active() != g_widgets.screen) {
+        lv_screen_load(g_widgets.screen);
+    }
 }
 
 void now_screen_update(const Summary& summary) {
     const Widgets& w = g_widgets;
     const Verdict verdict = summary.now.verdict;
 
-    lv_obj_set_style_bg_color(lv_screen_active(), verdict_color(verdict), 0);
+    lv_obj_set_style_bg_color(w.screen, verdict_color(verdict), 0);
 
     lv_label_set_text(w.title, summary.label("now", "Now"));
     lv_label_set_text(

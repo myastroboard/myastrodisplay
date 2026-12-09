@@ -38,6 +38,10 @@ Read in December 2026. Waveshare's demo repository was at commit `cf676aa`.
 Display setup [B]: ST7789, RGB element order, colors inverted, no gap, no rotation. [A] creates the
 panel with the IPS flag set, which is the same inversion.
 
+Rotation is done by the panel (MADCTL swap and mirror). The controller's RAM is 240x320 for the
+240x240 glass, so mirroring the rows needs an 80-row gap (on y at 180 degrees, on x at 270).
+The four orientations and the touch mapping were checked on the board on 2026-12-09.
+
 ## Power
 
 From the schematic [S] and Waveshare's power manager [B]:

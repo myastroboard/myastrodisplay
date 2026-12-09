@@ -5,6 +5,7 @@
   "language": "fr",
   "time_format": "24h",
   "location_mode": "default",
+  "display": {"brightness_pct": 80, "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 10}, "rotation": 0},
   "location": {"id": "a1b2c3d4", "name": "Jardin", "tz": "Europe/Paris", "tz_posix": "CET-1CEST,M3.5.0,M10.5.0/3"},
   "now": {"score": 78, "verdict": "go", "clouds_pct": 12, "seeing": 6.0, "transparency": 72.0},
   "tonight": {"score": 82, "verdict": "go", "best_start": "22:00", "best_end": "03:30"},

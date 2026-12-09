@@ -1,0 +1,4 @@
+# Host tools, pinned (organization standards, section 7). Install into PlatformIO's own
+# environment:  ~/.platformio/penv/Scripts/python -m pip install -r requirements-dev.txt
+platformio==6.2.0
+clang-format==23.1.5

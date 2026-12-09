@@ -1,0 +1,69 @@
+{
+  "api": 1,
+  "generated_at": "2026-12-09T21:30:00+01:00",
+  "next_poll_s": 300,
+  "language": "fr",
+  "time_format": "24h",
+  "location_mode": "default",
+  "location": {"id": "a1b2c3d4", "name": "Jardin", "tz": "Europe/Paris", "tz_posix": "CET-1CEST,M3.5.0,M10.5.0/3"},
+  "now": {"score": 78, "verdict": "go", "clouds_pct": 12, "seeing": 6.0, "transparency": 72.0},
+  "tonight": {"score": 82, "verdict": "go", "best_start": "22:00", "best_end": "03:30"},
+  "night": {
+    "astro_dusk": "18:41",
+    "astro_dawn": "06:52",
+    "moon": {"phase_pct": 61, "rise": "12:10", "set": "23:58"}
+  },
+  "hourly": [
+    {"t": "18:00", "score": null, "night": false},
+    {"t": "19:00", "score": null, "night": true},
+    {"t": "20:00", "score": 64, "night": true},
+    {"t": "21:00", "score": 72, "night": true},
+    {"t": "22:00", "score": 78, "night": true},
+    {"t": "23:00", "score": 82, "night": true},
+    {"t": "00:00", "score": 80, "night": true},
+    {"t": "01:00", "score": 74, "night": true},
+    {"t": "02:00", "score": 55, "night": true},
+    {"t": "03:00", "score": 41, "night": true},
+    {"t": "04:00", "score": 30, "night": true},
+    {"t": "05:00", "score": 22, "night": true}
+  ],
+  "rotation": [],
+  "events": [
+    {"t": "22:42", "at": "2026-12-09T22:42:00+01:00", "kind": "iss_pass", "title": "Passage ISS visible", "importance": "high", "alert_min": 10},
+    {"t": "23:30", "at": "2026-12-09T23:30:00+01:00", "kind": "meteor_shower", "title": "Géminides", "importance": "high", "alert_min": null}
+  ],
+  "plan": {
+    "state": "in_progress",
+    "name": "Lunette 72ED",
+    "location_name": "Jardin",
+    "target": "M 42",
+    "target_ends": "23:10",
+    "next": "NGC 2244",
+    "ends": "02:30",
+    "progress_pct": 35,
+    "targets_total": 4,
+    "targets_done": 1,
+    "others": 0
+  },
+  "labels": {
+    "verdict_go": "GO",
+    "verdict_bof": "BOF",
+    "verdict_nogo": "NO-GO",
+    "verdict_unknown": "?",
+    "now": "Maintenant",
+    "tonight": "Cette nuit",
+    "hourly": "Heure par heure",
+    "events": "Événements de la nuit",
+    "no_events": "Aucun événement cette nuit",
+    "plan": "Plan en cours",
+    "next": "Ensuite",
+    "ends": "Fin",
+    "clouds": "Nuages",
+    "seeing": "Seeing",
+    "transparency": "Transparence",
+    "moon": "Lune",
+    "dusk": "Crépuscule",
+    "dawn": "Aube",
+    "server_unreachable": "Serveur injoignable"
+  }
+}

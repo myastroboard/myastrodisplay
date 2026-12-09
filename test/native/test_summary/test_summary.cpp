@@ -1,0 +1,187 @@
+// Tests for src/model/summary.cpp: reading a /summary body (API v1).
+#include <unity.h>
+
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include "summary.h"
+
+using mad::ParseError;
+using mad::Summary;
+using mad::Verdict;
+
+namespace {
+
+// Unity compares integers; enum class values need a cast.
+template <typename E>
+int as_int(E value) {
+    return static_cast<int>(value);
+}
+
+// PlatformIO runs host tests from the project root.
+std::string read_fixture() {
+    std::ifstream file("test/fixtures/summary_v1.json", std::ios::binary);
+    std::stringstream content;
+    content << file.rdbuf();
+    return content.str();
+}
+
+ParseError parse(const std::string& json, Summary& out) {
+    return mad::parse_summary(json.c_str(), json.size(), out);
+}
+
+}  // namespace
+
+void setUp() {}
+void tearDown() {}
+
+/** The sample payload is read field by field, accented labels intact. */
+void test_sample_payload_is_read() {
+    const std::string json = read_fixture();
+    TEST_ASSERT_FALSE_MESSAGE(json.empty(), "test/fixtures/summary_v1.json not found");
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+
+    TEST_ASSERT_EQUAL(1, summary.api);
+    TEST_ASSERT_EQUAL(300, summary.next_poll_s.value());
+    TEST_ASSERT_EQUAL_STRING("fr", summary.language.c_str());
+    TEST_ASSERT_EQUAL_STRING("24h", summary.time_format.c_str());
+    TEST_ASSERT_EQUAL_STRING("a1b2c3d4", summary.location.id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Jardin", summary.location.name.c_str());
+    TEST_ASSERT_EQUAL_STRING("Europe/Paris", summary.location.tz.c_str());
+    TEST_ASSERT_EQUAL_STRING("CET-1CEST,M3.5.0,M10.5.0/3", summary.location.tz_posix.c_str());
+    TEST_ASSERT_EQUAL(78, summary.now.score.value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Go), as_int(summary.now.verdict));
+    TEST_ASSERT_EQUAL(12, summary.now.clouds_pct.value());
+    TEST_ASSERT_EQUAL_FLOAT(6.0f, summary.now.seeing.value());
+    TEST_ASSERT_EQUAL_FLOAT(72.0f, summary.now.transparency.value());
+    TEST_ASSERT_EQUAL(61, summary.moon_phase_pct.value());
+    TEST_ASSERT_EQUAL_STRING("Maintenant", summary.label("now", "Now"));
+    TEST_ASSERT_EQUAL_STRING("Cr\xC3\xA9puscule", summary.label("dusk", "Dusk"));
+}
+
+/** Nulls stay unknown: a stale server cache sends every "now" field as null. */
+void test_null_values_stay_unknown() {
+    Summary summary;
+    const std::string json =
+        R"({"api": 1, "next_poll_s": null,
+            "location": {"id": "x", "name": "Site", "tz": "Etc/Unknown", "tz_posix": null},
+            "now": {"score": null, "verdict": "unknown", "clouds_pct": null,
+                    "seeing": null, "transparency": null},
+            "night": {"moon": {"phase_pct": null}}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+
+    TEST_ASSERT_FALSE(summary.next_poll_s.has_value());
+    TEST_ASSERT_TRUE(summary.location.tz_posix.empty());
+    TEST_ASSERT_FALSE(summary.now.score.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Unknown), as_int(summary.now.verdict));
+    TEST_ASSERT_FALSE(summary.now.clouds_pct.has_value());
+    TEST_ASSERT_FALSE(summary.now.seeing.has_value());
+    TEST_ASSERT_FALSE(summary.now.transparency.has_value());
+    TEST_ASSERT_FALSE(summary.moon_phase_pct.has_value());
+}
+
+/** A zero is a real value, not an unknown one. */
+void test_zero_is_kept() {
+    Summary summary;
+    const std::string json = R"({"api": 1, "now": {"score": 0, "clouds_pct": 0}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL(0, summary.now.score.value());
+    TEST_ASSERT_EQUAL(0, summary.now.clouds_pct.value());
+}
+
+/** Missing blocks read as unknown, without an error. */
+void test_missing_blocks_are_unknown() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(R"({"api": 1})", summary)));
+    TEST_ASSERT_TRUE(summary.location.name.empty());
+    TEST_ASSERT_FALSE(summary.now.score.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Unknown), as_int(summary.now.verdict));
+    TEST_ASSERT_FALSE(summary.moon_phase_pct.has_value());
+    TEST_ASSERT_TRUE(summary.labels.empty());
+}
+
+/** Fields the firmware does not know are ignored (v1 only grows). */
+void test_unknown_fields_are_ignored() {
+    Summary summary;
+    const std::string json =
+        R"({"api": 1, "future_block": {"a": [1, 2]},
+            "now": {"score": 55, "verdict": "bof", "new_metric": 3}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL(55, summary.now.score.value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Bof), as_int(summary.now.verdict));
+}
+
+/** Each verdict string maps to its value; anything else is unknown. */
+void test_verdicts() {
+    struct Case {
+        const char* json;
+        Verdict expected;
+    };
+    const Case cases[] = {
+        {R"({"api": 1, "now": {"verdict": "go"}})", Verdict::Go},
+        {R"({"api": 1, "now": {"verdict": "bof"}})", Verdict::Bof},
+        {R"({"api": 1, "now": {"verdict": "nogo"}})", Verdict::NoGo},
+        {R"({"api": 1, "now": {"verdict": "unknown"}})", Verdict::Unknown},
+        {R"({"api": 1, "now": {"verdict": "great"}})", Verdict::Unknown},
+        {R"({"api": 1, "now": {"verdict": 1}})", Verdict::Unknown},
+    };
+    for (const Case& c : cases) {
+        Summary summary;
+        TEST_ASSERT_EQUAL_INT(as_int(ParseError::None),
+                              as_int(mad::parse_summary(c.json, std::strlen(c.json), summary)));
+        TEST_ASSERT_EQUAL_INT_MESSAGE(as_int(c.expected), as_int(summary.now.verdict), c.json);
+    }
+}
+
+/** A number sent with decimals is rounded for integer fields; a string is not a number. */
+void test_number_types() {
+    Summary summary;
+    const std::string json = R"({"api": 1, "now": {"score": 77.6, "clouds_pct": "12"}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL(78, summary.now.score.value());
+    TEST_ASSERT_FALSE(summary.now.clouds_pct.has_value());
+}
+
+/** Invalid bodies are rejected and leave the previous summary untouched. */
+void test_rejected_bodies_keep_previous_summary() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None),
+                          as_int(parse(R"({"api": 1, "now": {"score": 42}})", summary)));
+
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::InvalidJson), as_int(parse("{\"api\": 1,", summary)));
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::NotAnObject), as_int(parse("[1, 2]", summary)));
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::UnsupportedApi),
+                          as_int(parse(R"({"api": 2})", summary)));
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::UnsupportedApi),
+                          as_int(parse(R"({"now": {"score": 1}})", summary)));
+
+    TEST_ASSERT_EQUAL(42, summary.now.score.value());
+}
+
+/** Labels fall back to the built-in text when missing, empty or not a string. */
+void test_label_fallback() {
+    Summary summary;
+    const std::string json = R"({"api": 1, "labels": {"now": "Ahora", "moon": "", "clouds": 5}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_STRING("Ahora", summary.label("now", "Now"));
+    TEST_ASSERT_EQUAL_STRING("Moon", summary.label("moon", "Moon"));
+    TEST_ASSERT_EQUAL_STRING("Clouds", summary.label("clouds", "Clouds"));
+    TEST_ASSERT_EQUAL_STRING("Dawn", summary.label("dawn", "Dawn"));
+}
+
+int main() {
+    UNITY_BEGIN();
+    RUN_TEST(test_sample_payload_is_read);
+    RUN_TEST(test_null_values_stay_unknown);
+    RUN_TEST(test_zero_is_kept);
+    RUN_TEST(test_missing_blocks_are_unknown);
+    RUN_TEST(test_unknown_fields_are_ignored);
+    RUN_TEST(test_verdicts);
+    RUN_TEST(test_number_types);
+    RUN_TEST(test_rejected_bodies_keep_previous_summary);
+    RUN_TEST(test_label_fallback);
+    return UNITY_END();
+}

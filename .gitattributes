@@ -1,0 +1,10 @@
+# LF everywhere, whatever the contributor's core.autocrlf: clang-format, shell and CI expect it.
+* text=auto eol=lf
+
+# Binary assets: never converted.
+*.ttf binary
+*.png binary
+*.jpg binary
+*.3mf binary
+*.step binary
+*.stp binary

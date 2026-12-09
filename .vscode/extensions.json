@@ -1,0 +1,9 @@
+{
+    // Recommended to contributors when they open the folder in VS Code.
+    "recommendations": [
+        "platformio.platformio-ide"
+    ],
+    "unwantedRecommendations": [
+        "ms-vscode.cpptools-extension-pack"
+    ]
+}

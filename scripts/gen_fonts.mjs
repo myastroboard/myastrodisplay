@@ -39,8 +39,9 @@ for (const font of FONTS) {
     "-o", `${OUTPUT_DIR}/${font.name}.c`,
   ];
   console.log(`${font.name}: ${font.file} ${font.size}px`);
-  // shell: true so that npx resolves to npx.cmd on Windows. No argument contains spaces.
-  const result = spawnSync("npx", args, { stdio: "inherit", shell: true });
+  // One command string through the shell, so that npx resolves to npx.cmd on Windows (an args
+  // array with shell: true is deprecated). No argument contains spaces or shell characters.
+  const result = spawnSync(`npx ${args.join(" ")}`, { stdio: "inherit", shell: true });
   if (result.status !== 0) {
     console.error(`${font.name}: lv_font_conv failed (exit ${result.status})`);
     process.exit(1);

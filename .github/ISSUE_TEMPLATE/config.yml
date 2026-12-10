@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/myastroboard/myastrodisplay#readme
+    about: What the screen shows, buttons, setup, hardware and decisions (docs/).
+  - name: 🔭 Server side (MyAstroBoard)
+    url: https://github.com/myastroboard/myastroboard/issues
+    about: Wrong data on the screen, pairing in My screens, the summary API - those live in MyAstroBoard.
+  - name: 💬 Questions & ideas
+    url: https://github.com/myastroboard/myastroboard/discussions
+    about: Ask a question or float an idea before opening an issue (MyAstroBoard's discussions).
+  - name: 🔒 Security report
+    url: https://github.com/myastroboard/myastrodisplay/security/policy
+    about: Report a vulnerability privately - do not open a public issue.

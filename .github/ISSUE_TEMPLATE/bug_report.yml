@@ -1,0 +1,95 @@
+name: Bug report
+description: Something on the screen behaves differently than expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A few precise details up front usually save a round trip.
+        If the screen shows wrong values (score, events, plan), the data may come from
+        MyAstroBoard: say what MyAstroBoard shows for the same moment.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+      placeholder: After a power cut the screen stays on "Wi-Fi not found" although the router is back.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Unplug the router for 5 minutes
+        2. Plug it back in
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The part of the screen the bug is in.
+      options:
+        - Setup from the installer page (USB, Wi-Fi, server address)
+        - Wi-Fi portal (MyAstroDisplay-xxxx)
+        - Pairing
+        - Now screen
+        - Hour by hour screen
+        - Tonight screen (events)
+        - Plan screen
+        - Event animations
+        - Touch, buttons, navigation
+        - Brightness, dimming, rotation
+        - Power, sleep, battery
+        - Translations / texts
+        - Updates (OTA)
+        - Enclosure / hardware
+        - Other / not sure
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: Shown in MyAstroBoard, My settings > My screens, next to the screen.
+      placeholder: 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: server
+    attributes:
+      label: MyAstroBoard version
+      description: Shown in MyAstroBoard's footer.
+      placeholder: 1.10.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Serial log
+      description: >
+        Optional: plug the screen into a computer and capture the USB serial log (115200 baud,
+        `pio device monitor` or any serial terminal). Paste the lines around the failure. The
+        firmware never logs passwords or tokens, but check for anything personal before posting.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Photos & extra context
+      description: >
+        A photo of the screen for a display bug, how the server is reached (LAN address, HTTPS,
+        Cloudflare Access), battery or USB power, or anything else that might matter.
+    validations:
+      required: false

@@ -1,0 +1,28 @@
+# Dependabot (organization standards, section 7). It knows GitHub Actions and pip, not PlatformIO:
+# the platform, LVGL and ArduinoJson pinned in platformio.ini are updated by hand (CONTRIBUTING.md).
+# Its default labels (dependencies, and the ecosystem) are created by Dependabot itself.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # requirements-dev.txt: PlatformIO and clang-format, the host tools CI installs.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"

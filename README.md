@@ -49,6 +49,8 @@ The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OF
 `node scripts/gen_fonts.mjs` (Node.js). Pin assignments, with their Waveshare sources, are in
 `include/board.h`.
 
+Setup, checks and how dependencies are updated: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Buttons
 
 | Button | Short press | Long press |

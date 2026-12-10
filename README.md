@@ -2,7 +2,7 @@
 
 A small desk screen that answers "is tonight worth it?" at a glance, and follows a running
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
-family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.10).
+family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.9.3).
 
 > **Status: M3 in progress.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
 > address) or through the Wi-Fi portal, pairing, the four screens polled from the server with

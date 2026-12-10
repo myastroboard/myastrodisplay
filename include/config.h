@@ -12,5 +12,10 @@
 // An OTA update is installed only when the server lists it in /info "api_versions".
 #define MAD_API_VERSION 1
 
+// Over-the-air updates (ADR 0007): ota.json, published with each release on this repository's
+// GitHub Pages, and where the image it names must be.
+#define MAD_OTA_BASE_URL "https://myastroboard.github.io/myastrodisplay/firmware/"
+#define MAD_OTA_MANIFEST_URL MAD_OTA_BASE_URL "ota.json"
+
 // The board, sent in pair/start and shown in My screens.
 #define MAD_HARDWARE "waveshare-esp32-s3-touch-lcd-1.54"

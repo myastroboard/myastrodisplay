@@ -5,6 +5,7 @@
 // a URL, and are never logged.
 #pragma once
 
+#include <mutex>
 #include <optional>
 #include <string>
 
@@ -34,5 +35,9 @@ void http_set_cf_access(const std::string& client_id, const std::string& client_
 void http_set_language(const std::string& tag);
 
 HttpResponse http_send(const ServerUrl& server, const HttpRequest& request);
+
+// Held by http_send() for each request, and by an over-the-air download for its whole length: one
+// TLS session at a time, since each one takes about 40 KB of internal RAM.
+std::mutex& http_session_lock();
 
 }  // namespace mad

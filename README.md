@@ -4,10 +4,11 @@ A small desk screen that answers "is tonight worth it?" at a glance, and follows
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
 family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.10).
 
-> **Status: M2 done, M3 next.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
+> **Status: M3 in progress.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
 > address) or through the Wi-Fi portal, pairing, the four screens polled from the server with
 > display settings, translations, location rotation, event animations and the plan's states. The
-> server side (M1) is done in MyAstroBoard. Not yet: releases, the web installer, OTA (M3).
+> server side (M1) is done in MyAstroBoard. Releases and the web installer are out (0.1.0);
+> updates over the air are written, not yet tested from one release to the next.
 
 ## Hardware
 
@@ -33,6 +34,28 @@ It stays, with a live countdown, until the event is over (15 minutes after its s
 closes it, which brings the next one due. A more important event, or one starting while another
 is only in its reminder, takes over the screen. A long press on *Tonight*
 replays the next event's animation.
+
+## Installing
+
+Open [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay) in Chrome or Edge
+on a computer and plug the screen in over USB-C. The page installs the latest release, sets up the
+Wi-Fi and sends your MyAstroBoard address; the screen then shows a code to type in MyAstroBoard,
+*My settings*, *My screens*. Nothing to install on the computer.
+
+Without Chrome or Edge, a screen that is already installed can be set up from a phone: hold PLUS
+for 3 s (or wait two minutes without Wi-Fi), join the `MyAstroDisplay-xxxx` network it shows and
+fill in the page that opens.
+
+Once installed, the screen updates itself: it looks for a new release soon after it starts, then
+once a day, and restarts into it when no plan is running and no event is on screen (at once when
+found right after a start: unplug it and plug it back in to update now). A new version that cannot
+reach the server within two minutes is replaced by the previous one
+([ADR 0007](docs/adr/0007-ota-updates.md)).
+
+Each release also has its images on [GitHub Releases](https://github.com/myastroboard/myastrodisplay/releases)
+(`-full.bin` at offset 0 for `esptool`, `-ota.bin` for an update), with their SHA-256 sums.
+How the page talks to the screen: [docs/setup-protocol.md](docs/setup-protocol.md); where the
+firmware is published: [ADR 0006](docs/adr/0006-firmware-on-github-pages.md).
 
 ## Building
 
@@ -78,7 +101,7 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `scripts/` | Developer scripts (font generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
 | `enclosure/` | Observatory-dome enclosure: STEP + 3MF per colour, and a plain variant | CC BY-SA 4.0 |
-| `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/) | AGPL-3.0 |
+| `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/), [privacy](docs/PRIVACY.md) | AGPL-3.0 |
 
 ## Milestones
 

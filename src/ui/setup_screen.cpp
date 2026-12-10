@@ -151,4 +151,12 @@ void setup_screen_show_pairing(const char* title, const std::string& code, const
     show();
 }
 
+void setup_screen_show_update(const char* title, const std::string& version, const char* detail) {
+    lv_label_set_text(g_title, title);
+    lv_label_set_text(g_step, version.c_str());
+    lv_label_set_text(g_problem, "");
+    lv_label_set_text(g_detail, detail);
+    show();
+}
+
 }  // namespace mad

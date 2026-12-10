@@ -21,6 +21,9 @@ constexpr const char* kCfClientSecret = "cf_secret";
 constexpr const char* kRotation = "rotation";
 constexpr const char* kLanguage = "lang";
 constexpr const char* kLabels = "labels";  // JSON object.
+constexpr const char* kOtaTrying = "ota_trying";
+constexpr const char* kOtaFailed = "ota_failed";
+constexpr const char* kOtaFailures = "ota_failures";
 
 Preferences g_prefs;
 
@@ -100,6 +103,32 @@ void settings_save_labels(const Labels& labels) {
     const std::string json = labels_to_json(labels);
     if (read(kLabels) != json) {
         write(kLabels, json);
+    }
+}
+
+OtaMemory settings_load_ota() {
+    OtaMemory memory;
+    memory.trying = read(kOtaTrying);
+    memory.failed = read(kOtaFailed);
+    memory.failures = read_short(kOtaFailures, 0);
+    return memory;
+}
+
+void settings_save_ota(const OtaMemory& memory) {
+    // A missing key reads as empty: removed rather than written empty.
+    const auto save = [](const char* key, const std::string& value) {
+        if (value.empty()) {
+            if (g_prefs.isKey(key)) {
+                g_prefs.remove(key);
+            }
+        } else if (read(key) != value) {
+            write(key, value);
+        }
+    };
+    save(kOtaTrying, memory.trying);
+    save(kOtaFailed, memory.failed);
+    if (read_short(kOtaFailures, 0) != memory.failures) {
+        g_prefs.putShort(kOtaFailures, static_cast<int16_t>(memory.failures));
     }
 }
 

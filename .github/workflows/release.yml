@@ -1,0 +1,165 @@
+# Publishes a release when a vX.Y.Z tag is pushed: the firmware is built with that version, and the
+# release notes come from CHANGELOG.md's Unreleased section plus the commits since the previous
+# tag, as in MyAstroBoard. post-release-cleanup.yml then archives the Unreleased section.
+#
+# Assets:
+#   myastrodisplay-X.Y.Z-full.bin  bootloader, partitions and firmware at offset 0: what the
+#                                  installer page flashes on a new screen
+#   myastrodisplay-X.Y.Z-ota.bin   the firmware alone: what an over-the-air update downloads
+#   SHA256SUMS                     checksums of both
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid tag: $TAG (expected vX.Y.Z)"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install PlatformIO (pinned)
+        run: pip install "$(grep -E '^platformio==' requirements-dev.txt)"
+
+      # The same checks as CI: a release is never built from a red tree.
+      - name: Check formatting
+        run: |
+          pip install "$(grep -E '^clang-format==' requirements-dev.txt)"
+          clang-format --dry-run -Werror $(git ls-files '*.cpp' '*.h')
+
+      - name: Run the host tests
+        run: pio test -e native
+
+      - name: Build the firmware
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          export PLATFORMIO_BUILD_FLAGS="-DMAD_FIRMWARE_VERSION='\"$VERSION\"'"
+          pio run -e waveshare-s3-lcd-154
+          # The version really is in the image, not the development default.
+          grep -q -a "$VERSION" .pio/build/waveshare-s3-lcd-154/firmware.bin
+          if grep -q -a "0.0.0-dev" .pio/build/waveshare-s3-lcd-154/firmware.bin; then
+            echo "The development version is still in the image"
+            exit 1
+          fi
+
+      - name: Prepare the assets
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          mkdir dist
+          cp .pio/build/waveshare-s3-lcd-154/firmware.factory.bin "dist/myastrodisplay-$VERSION-full.bin"
+          cp .pio/build/waveshare-s3-lcd-154/firmware.bin "dist/myastrodisplay-$VERSION-ota.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Extract the Unreleased changelog section
+        run: |
+          python3 - <<'PY'
+          import re
+
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          match = re.search(r"^## \[Unreleased\]\s*\n(.*?)(?=\n## |\Z)", text, re.S | re.M)
+          section = match.group(1) if match else ""
+
+          # Subsections whose body is empty or the "- None." placeholder are left out, and
+          # "### " becomes "## " to nest under the "# Changelog" heading of the notes.
+          parts = re.split(r"(?m)^### (.+)$", section)
+          blocks = []
+          for i in range(1, len(parts), 2):
+              header = parts[i].strip()
+              body = parts[i + 1] if i + 1 < len(parts) else ""
+              if body.strip() in ("", "- None."):
+                  continue
+              blocks.append(f"## {header}\n{body.strip(chr(10))}\n")
+
+          with open("unreleased_notes.md", "w", encoding="utf-8") as f:
+              f.write("\n".join(blocks))
+          PY
+
+      - name: Write the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          CURRENT_TAG: ${{ github.ref_name }}
+        run: |
+          PREVIOUS_TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+            | grep -v -x "$CURRENT_TAG" | head -1)
+
+          > release_notes.md
+          if [ -s unreleased_notes.md ]; then
+            echo "# 📝 Changelog" >> release_notes.md
+            echo "" >> release_notes.md
+            cat unreleased_notes.md >> release_notes.md
+            echo "" >> release_notes.md
+          fi
+
+          if [ -n "$PREVIOUS_TAG" ]; then
+            echo "# 📋 Commits since $PREVIOUS_TAG:" >> release_notes.md
+            git log "$PREVIOUS_TAG..$CURRENT_TAG" --reverse --date-order \
+              --pretty=format:"- %s - %h" --invert-grep --grep="Merge" >> release_notes.md
+          else
+            echo "# 📋 Initial Release Commits:" >> release_notes.md
+            git log "$CURRENT_TAG" --reverse --date-order \
+              --pretty=format:"- %s - %h" --invert-grep --grep="Merge" >> release_notes.md
+          fi
+
+          cat >> release_notes.md <<EOF_NOTES
+
+
+          # 🔌 Install or update
+
+          - **New screen**: open [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay) in Chrome or Edge on a computer, plug the screen in with USB-C, and follow the page. It flashes \`myastrodisplay-$VERSION-full.bin\`.
+          - **By hand**: \`esptool.py --chip esp32s3 write_flash 0x0 myastrodisplay-$VERSION-full.bin\`
+          - Needs a MyAstroBoard server with the MyAstroDisplay connector turned on.
+
+          | File | What it is |
+          |------|------------|
+          | \`myastrodisplay-$VERSION-full.bin\` | Complete image (bootloader, partitions, firmware) for a first install |
+          | \`myastrodisplay-$VERSION-ota.bin\` | Firmware only, for over-the-air updates |
+          | \`SHA256SUMS\` | Checksums |
+          EOF_NOTES
+          cat release_notes.md
+
+      - name: Create the GitHub release
+        uses: softprops/action-gh-release@v3.0.5
+        with:
+          body_path: release_notes.md
+          generate_release_notes: false
+          draft: false
+          prerelease: false
+          files: |
+            dist/myastrodisplay-${{ steps.version.outputs.VERSION }}-full.bin
+            dist/myastrodisplay-${{ steps.version.outputs.VERSION }}-ota.bin
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true

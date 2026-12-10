@@ -1,0 +1,120 @@
+# After a release is published: a pull request moves CHANGELOG.md's Unreleased section to a dated
+# "## X.Y.Z (YYYY-MM-DD)" section and resets Unreleased to the empty template (organization
+# standards, section 12), as in MyAstroBoard.
+#
+# Uses the GH_PAT secret: a pull request opened with the workflow's own GITHUB_TOKEN would not
+# start the CI checks.
+
+name: Post-Release Cleanup
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to archive (e.g. 0.1.0) - leave empty to use the latest tag"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  archive-changelog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          TAG=""
+          if [ "$EVENT_NAME" = "release" ] && [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            TAG="$RELEASE_TAG"
+          elif [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            TAG="v$INPUT_VERSION"
+          else
+            TAG=$(git tag --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+          fi
+          if [ -z "$TAG" ]; then
+            echo "No valid release tag found."
+            exit 1
+          fi
+          echo "VERSION=${TAG#v}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$RELEASE_PUBLISHED_AT" ]; then
+            echo "DATE=${RELEASE_PUBLISHED_AT%%T*}" >> "$GITHUB_OUTPUT"
+          else
+            echo "DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a pull request archiving the Unreleased section
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          RELEASE_DATE: ${{ steps.version.outputs.DATE }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version: $VERSION"
+            exit 1
+          fi
+          if ! [[ "$RELEASE_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Invalid release date: $RELEASE_DATE"
+            exit 1
+          fi
+          BRANCH="bot/post-release-v${VERSION}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          version = os.environ["VERSION"]
+          date = os.environ["RELEASE_DATE"]
+          path = "CHANGELOG.md"
+          text = open(path, encoding="utf-8").read()
+
+          match = re.search(r"^## \[Unreleased\]\s*\n(.*?)(?=\n## |\Z)", text, re.S | re.M)
+          if not match:
+              sys.exit("Could not find '## [Unreleased]' section in CHANGELOG.md")
+
+          released_body = match.group(1).strip(chr(10))
+          template_body = (
+              "### Features\n\n- None.\n\n"
+              "### Fixes\n\n- None.\n\n"
+              "### Breaking changes\n\n- None."
+          )
+          new_section = (
+              f"## [Unreleased]\n\n{template_body}\n\n"
+              f"## {version} ({date})\n\n{released_body}\n"
+          )
+          start, end = match.span(0)
+          open(path, "w", encoding="utf-8").write(text[:start] + new_section + text[end:])
+          PY
+
+          git add CHANGELOG.md
+          if git diff --staged --quiet; then
+            echo "CHANGELOG.md is unchanged, nothing to do."
+            exit 0
+          fi
+          git commit -m "chore: archive CHANGELOG Unreleased section for release v${VERSION}"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore: archive CHANGELOG Unreleased section for release v${VERSION}" \
+            --body "Automated archival after release v${VERSION}: moves the Unreleased section to a dated ${VERSION} entry and resets Unreleased to the template." \
+            --base main \
+            --head "$BRANCH"

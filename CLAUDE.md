@@ -23,8 +23,8 @@ layered" allows them when stated here, with the reason).
 ## The server contract
 
 - The source of truth is MyAstroBoard's
-  [docs/MYASTRODISPLAY.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY.md)
-  (`D:\Code\myastroboard\docs\MYASTRODISPLAY.md` on the maintainer's machine). Never change the API
+  [docs/MYASTRODISPLAY_API.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY_API.md)
+  (`D:\Code\myastroboard\docs\MYASTRODISPLAY_API.md` on the maintainer's machine). Never change the API
   shape from here: ask for the change on the MyAstroBoard side, which owns `/api/myastrodisplay/v1/`.
 - Unknown fields are ignored; a missing value is `null` and must display as "-", never as 0.
 - Tokens go in `Authorization: Bearer`, never in a URL, never in a log.

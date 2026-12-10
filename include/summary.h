@@ -1,6 +1,6 @@
 // MyAstroDisplay - the /summary payload (API v1), as far as the firmware uses it.
 //
-// Contract: MyAstroBoard docs/MYASTRODISPLAY.md. A JSON null or a missing value stays empty
+// Contract: MyAstroBoard docs/MYASTRODISPLAY_API.md. A JSON null or a missing value stays empty
 // (std::nullopt) and is shown as "-", never as 0. Unknown fields are ignored.
 // Times the screen shows stay as the server wrote them ("HH:MM", 24 h, location timezone).
 #pragma once

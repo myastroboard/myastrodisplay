@@ -8,6 +8,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
+- None.
+
+### Fixes
+
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.1.0 (2026-12-10)
+
+### Features
+
 - M0: the *Now* screen (score, verdict colour, clouds, Moon) drawn with LVGL 9 on the Waveshare
   ESP32-S3-Touch-LCD-1.54 from the sample summary; pins and sources in `docs/hardware.md`.
 - M0: touch, buttons, and PWR sleep / power off ([ADR 0002](docs/adr/0002-pwr-button.md)).

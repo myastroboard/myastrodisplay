@@ -30,6 +30,7 @@ void settings_begin();
 StoredSettings settings_load();
 
 void settings_save_wifi(const std::string& ssid, const std::string& password);
+// A different address than the stored one also clears the token: it belongs to the old server.
 void settings_save_server(const std::string& base_url);
 void settings_save_token(const std::string& token);
 void settings_save_rotation(int degrees);

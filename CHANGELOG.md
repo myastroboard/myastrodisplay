@@ -12,7 +12,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
-- None.
+- Changing the MyAstroBoard address (portal or installer page) now forgets the old pairing at
+  once, so the old server's device token is never sent to the new one.
 
 ### Breaking changes
 

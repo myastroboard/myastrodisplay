@@ -47,7 +47,7 @@ jobs:
       - name: Install PlatformIO (pinned)
         run: pip install "$(grep -E '^platformio==' requirements-dev.txt)"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-native-${{ hashFiles('platformio.ini') }}
@@ -68,7 +68,7 @@ jobs:
       - name: Install PlatformIO (pinned)
         run: pip install "$(grep -E '^platformio==' requirements-dev.txt)"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-esp32-${{ hashFiles('platformio.ini') }}

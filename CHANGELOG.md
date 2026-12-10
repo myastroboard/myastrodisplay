@@ -11,6 +11,24 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - M0: the *Now* screen (score, verdict colour, clouds, Moon) drawn with LVGL 9 on the Waveshare
   ESP32-S3-Touch-LCD-1.54 from the sample summary; pins and sources in `docs/hardware.md`.
 - M0: touch, buttons, and PWR sleep / power off ([ADR 0002](docs/adr/0002-pwr-button.md)).
+- Setup over USB from the installer page: Wi-Fi by Improv Serial, server address checked against
+  `/info` ([docs/setup-protocol.md](docs/setup-protocol.md)); BOOT 10 s erases all settings.
+- Display settings from MyAstroBoard (brightness, dimming window, rotation with touch following
+  it); the rotation is kept across restarts.
+- Translations from MyAstroBoard: `MAD1 LANG` sets the language, the server's labels are kept for
+  pairing and offline use, decimals follow the language, fonts cover Latin Extended-A
+  ([ADR 0004](docs/adr/0004-translations.md)).
+- Pairing (6-digit code on screen, renewed when it expires) and the *Now* screen polled from
+  `/summary` with ETag, `Retry-After` and revocation back to pairing; the clock comes from the
+  server's `Date` header, no NTP ([ADR 0005](docs/adr/0005-clock-from-server.md)).
+- The *Hour by hour*, *Tonight* and *Plan* screens (the last two only when they have something
+  to show), location rotation on *Now*, touch and button navigation, and event animations by
+  kind ([README](README.md#what-it-shows)).
+- The Wi-Fi portal: without Chrome or Edge, after a Wi-Fi loss, or PLUS held 3 s, the screen opens
+  `MyAstroDisplay-xxxx` (password and QR code on screen) to set the network and the server address
+  ([ADR 0003](docs/adr/0003-setup-flow.md)).
+- A livelier *Now* screen: the Sun's phase from the server's twilight times, a score ring that
+  fills on each change, and a sky of stars and clouds drawn from the current conditions.
 
 ### Fixes
 

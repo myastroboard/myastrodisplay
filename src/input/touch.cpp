@@ -10,6 +10,8 @@
 #include <lvgl.h>
 
 #include "board.h"
+#include "display.h"
+#include "display_settings.h"
 #include "log.h"
 
 namespace mad {
@@ -60,10 +62,12 @@ void read_pointer(lv_indev_t*, lv_indev_data_t* data) {
     if (read_registers(kRegStatus, frame, sizeof(frame))) {
         const uint8_t fingers = frame[2] & 0x0F;
         if (frame[2] != 0xFF && fingers == 1) {
-            const int32_t x = ((frame[3] & 0x0F) << 8) | frame[4];
-            const int32_t y = ((frame[5] & 0x0F) << 8) | frame[6];
-            last.x = LV_CLAMP(0, x, MAD_LCD_WIDTH - 1);
-            last.y = LV_CLAMP(0, y, MAD_LCD_HEIGHT - 1);
+            int x = LV_CLAMP(0, ((frame[3] & 0x0F) << 8) | frame[4], MAD_LCD_WIDTH - 1);
+            int y = LV_CLAMP(0, ((frame[5] & 0x0F) << 8) | frame[6], MAD_LCD_HEIGHT - 1);
+            // Touch turns with the picture.
+            touch_to_picture(display_rotation(), MAD_LCD_WIDTH, MAD_LCD_HEIGHT, x, y);
+            last.x = x;
+            last.y = y;
             data->state = LV_INDEV_STATE_PRESSED;
         }
     }

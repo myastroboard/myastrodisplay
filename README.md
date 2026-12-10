@@ -4,9 +4,10 @@ A small desk screen that answers "is tonight worth it?" at a glance, and follows
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
 family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.10).
 
-> **Status: M0 (proof of concept).** The firmware draws the *Now* screen from the sample payload
-> embedded at build time, reads touch and buttons, and sleeps or powers off with PWR; no Wi-Fi yet.
-> The server side (M1) is done in MyAstroBoard.
+> **Status: M2 done, M3 next.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
+> address) or through the Wi-Fi portal, pairing, the four screens polled from the server with
+> display settings, translations, location rotation, event animations and the plan's states. The
+> server side (M1) is done in MyAstroBoard. Not yet: releases, the web installer, OTA (M3).
 
 ## Hardware
 
@@ -18,12 +19,20 @@ on the home Wi-Fi.
 
 | Screen | Content | When |
 |---|---|---|
-| Now | Big score, GO / MAYBE / NO-GO as the background colour, clouds, Moon | Always, default |
-| Hour by hour | 12 bars from 18:00 to 06:00, astronomical night highlighted | Always |
-| Tonight | Tonight's events, by time, 4 lines at most | When there is at least one |
-| Plan in progress | Plan name, current target, end, next target, progress bar | While a plan is active (then the default) |
+| Now | Where the Sun is (day, civil / nautical / astronomical twilight, full night), the score in a ring that fills to it, GO / MAYBE / NO-GO as the background colour, clouds, Moon; behind them a sky with as many stars as the transparency allows and clouds drifting as the cover says; in rotation mode, each location for 10 s | Always, default |
+| Hour by hour | 12 bars from 18:00, coloured by verdict, a mark under each (night or day); tonight's score and best window | Always |
+| Tonight | Tonight's events, by time, 4 lines at most, with a countdown during the reminder | When there is at least one |
+| Plan | Current target, progress, next target, end; or the start of an upcoming plan | While a plan is upcoming or running (the default while it runs) |
 
-Short animations react to a verdict change, an event about to start, and the plan moving on.
+Swipe left or tap for the next screen, swipe right for the previous one (PLUS and MINUS do the
+same); after a minute without input the default screen comes back.
+
+Events show an animation drawn for their kind (satellite pass, transit, eclipse, aurora, meteors,
+comet, planet, Moon...): critical and high ones from their reminder, medium ones from their start.
+It stays, with a live countdown, until the event is over (15 minutes after its start) or a tap
+closes it, which brings the next one due. A more important event, or one starting while another
+is only in its reminder, takes over the screen. A long press on *Tonight*
+replays the next event's animation.
 
 ## Building
 
@@ -45,7 +54,8 @@ The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OF
 | Button | Short press | Long press |
 |---|---|---|
 | PWR | Sleep (press again to wake up) | 3 s: power off on battery, sleep on USB |
-| BOOT | - | 10 s: factory reset (from M2) |
+| PLUS | Next screen | 3 s: open the Wi-Fi portal to change the network or the server (again: close it) |
+| BOOT (MINUS) | Previous screen | 10 s: factory reset |
 
 Why, and how it works on battery: [docs/adr/0002-pwr-button.md](docs/adr/0002-pwr-button.md).
 

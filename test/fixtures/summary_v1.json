@@ -5,12 +5,13 @@
   "language": "fr",
   "time_format": "24h",
   "location_mode": "default",
+  "display": {"brightness_pct": 80, "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 10}, "rotation": 0},
   "location": {"id": "a1b2c3d4", "name": "Jardin", "tz": "Europe/Paris", "tz_posix": "CET-1CEST,M3.5.0,M10.5.0/3"},
   "now": {"score": 78, "verdict": "go", "clouds_pct": 12, "seeing": 6.0, "transparency": 72.0},
   "tonight": {"score": 82, "verdict": "go", "best_start": "22:00", "best_end": "03:30"},
   "night": {
-    "astro_dusk": "18:41",
-    "astro_dawn": "06:52",
+    "sunset": "16:55", "civil_dusk": "17:30", "nautical_dusk": "18:05", "astro_dusk": "18:41",
+    "astro_dawn": "06:52", "nautical_dawn": "07:28", "civil_dawn": "08:03", "sunrise": "08:38",
     "moon": {"phase_pct": 61, "rise": "12:10", "set": "23:58"}
   },
   "hourly": [

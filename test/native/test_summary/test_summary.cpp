@@ -172,6 +172,175 @@ void test_label_fallback() {
     TEST_ASSERT_EQUAL_STRING("Dawn", summary.label("dawn", "Dawn"));
 }
 
+/** The display block is read: day brightness and a dimming window crossing midnight. */
+void test_display_settings_read() {
+    const std::string json = read_fixture();
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_TRUE(summary.display.has_value());
+    TEST_ASSERT_EQUAL_INT(80, summary.display->brightness_pct);
+    TEST_ASSERT_TRUE(summary.display->dim.has_value());
+    TEST_ASSERT_EQUAL_INT(22 * 60, summary.display->dim->start_min);
+    TEST_ASSERT_EQUAL_INT(7 * 60, summary.display->dim->end_min);
+    TEST_ASSERT_EQUAL_INT(10, summary.display->dim->brightness_pct);
+    TEST_ASSERT_EQUAL_INT(0, summary.display->rotation);
+}
+
+/** A rotation is read when valid; an older server without one means 0. */
+void test_display_rotation() {
+    Summary summary;
+    std::string json =
+        R"({"api": 1, "display": {"brightness_pct": 80, "dim": null, "rotation": 270}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(270, summary.display->rotation);
+
+    json = R"({"api": 1, "display": {"brightness_pct": 80, "dim": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(0, summary.display->rotation);
+}
+
+/** A null dim means no dimming; a missing block means firmware defaults. */
+void test_display_settings_optional_parts() {
+    Summary summary;
+    std::string json = R"({"api": 1, "display": {"brightness_pct": 55, "dim": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_INT(55, summary.display->brightness_pct);
+    TEST_ASSERT_FALSE(summary.display->dim.has_value());
+
+    json = R"({"api": 1})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_FALSE(summary.display.has_value());
+}
+
+/** A display block the firmware cannot read falls back to defaults as a whole. */
+void test_display_settings_invalid() {
+    const char* cases[] = {
+        R"({"api": 1, "display": {"brightness_pct": 4}})",
+        R"({"api": 1, "display": {"brightness_pct": 101}})",
+        R"({"api": 1, "display": {"brightness_pct": "80"}})",
+        R"({"api": 1, "display": {"dim": null}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "22:00", "end": "22:00", "brightness_pct": 10}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "25:00", "end": "07:00", "brightness_pct": 10}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80,
+            "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 0}}})",
+        R"({"api": 1, "display": "bright"})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "rotation": 45}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "rotation": "90"}})",
+    };
+    for (const char* json : cases) {
+        Summary summary;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(as_int(ParseError::None),
+                                      as_int(mad::parse_summary(json, std::strlen(json), summary)),
+                                      json);
+        TEST_ASSERT_FALSE_MESSAGE(summary.display.has_value(), json);
+    }
+}
+
+/** The night blocks of the sample payload: tonight, night times, hourly bars, events, plan. */
+void test_night_blocks_read() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(read_fixture(), summary)));
+
+    TEST_ASSERT_EQUAL(82, summary.tonight.score.value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Go), as_int(summary.tonight.verdict));
+    TEST_ASSERT_EQUAL_STRING("22:00", summary.tonight.best_start.c_str());
+    TEST_ASSERT_EQUAL_STRING("03:30", summary.tonight.best_end.c_str());
+    TEST_ASSERT_EQUAL_STRING("16:55", summary.night.sunset.c_str());
+    TEST_ASSERT_EQUAL_STRING("18:05", summary.night.nautical_dusk.c_str());
+    TEST_ASSERT_EQUAL_STRING("18:41", summary.night.astro_dusk.c_str());
+    TEST_ASSERT_EQUAL_STRING("07:28", summary.night.nautical_dawn.c_str());
+    TEST_ASSERT_EQUAL_STRING("08:38", summary.night.sunrise.c_str());
+    TEST_ASSERT_EQUAL_STRING("23:58", summary.night.moon_set.c_str());
+
+    TEST_ASSERT_EQUAL_UINT(12, summary.hourly.size());
+    TEST_ASSERT_EQUAL_STRING("18:00", summary.hourly[0].t.c_str());
+    TEST_ASSERT_FALSE(summary.hourly[0].score.has_value());
+    TEST_ASSERT_FALSE(summary.hourly[0].night);
+    TEST_ASSERT_EQUAL(64, summary.hourly[2].score.value());
+    TEST_ASSERT_TRUE(summary.hourly[2].night);
+
+    TEST_ASSERT_TRUE(summary.rotation.empty());
+
+    TEST_ASSERT_EQUAL_UINT(2, summary.events.size());
+    const mad::Event& iss = summary.events[0];
+    TEST_ASSERT_EQUAL_STRING("iss_pass", iss.kind.c_str());
+    TEST_ASSERT_EQUAL_STRING("22:42", iss.t.c_str());
+    TEST_ASSERT_EQUAL_INT64(1796852520, iss.at.value());  // 2026-12-09 21:42 UTC.
+    TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::High), as_int(iss.importance));
+    TEST_ASSERT_EQUAL(10, iss.alert_min.value());
+    TEST_ASSERT_FALSE(summary.events[1].alert_min.has_value());
+    TEST_ASSERT_EQUAL_STRING("G\xc3\xa9minides", summary.events[1].title.c_str());
+
+    TEST_ASSERT_TRUE(summary.plan.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::PlanState::InProgress), as_int(summary.plan->state));
+    TEST_ASSERT_EQUAL_STRING("M 42", summary.plan->target.c_str());
+    TEST_ASSERT_EQUAL(35, summary.plan->progress_pct.value());
+    TEST_ASSERT_EQUAL(4, summary.plan->targets_total.value());
+    TEST_ASSERT_EQUAL(0, summary.plan->others);
+}
+
+/** Rotation entries carry their own location, now, tonight and night times. */
+void test_rotation_read() {
+    const char* json = R"({"api": 1, "rotation": [
+        {"location": {"id": "a", "name": "Jardin"}, "now": {"score": 70, "verdict": "go"},
+         "tonight": {"score": 80, "verdict": "go"}},
+        {"location": {"id": "b", "name": "Montagne"}, "now": {"score": null, "verdict": "unknown"},
+         "tonight": {"score": 30, "verdict": "nogo"},
+         "night": {"sunset": "17:02", "astro_dusk": null}}]})";
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_UINT(2, summary.rotation.size());
+    TEST_ASSERT_EQUAL_STRING("Montagne", summary.rotation[1].location.name.c_str());
+    TEST_ASSERT_FALSE(summary.rotation[1].now.score.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::NoGo), as_int(summary.rotation[1].tonight.verdict));
+    TEST_ASSERT_EQUAL_STRING("17:02", summary.rotation[1].night.sunset.c_str());
+    TEST_ASSERT_TRUE(summary.rotation[1].night.astro_dusk.empty());
+    TEST_ASSERT_TRUE(summary.rotation[0].night.sunset.empty());
+}
+
+/** No plan, or a plan in a state the firmware does not know, hides the Plan screen. */
+void test_plan_absent_or_unknown() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None),
+                          as_int(parse(R"({"api": 1, "plan": null})", summary)));
+    TEST_ASSERT_FALSE(summary.plan.has_value());
+    parse(R"({"api": 1, "plan": {"state": "finished", "name": "x"}})", summary);
+    TEST_ASSERT_FALSE(summary.plan.has_value());
+    parse(R"({"api": 1, "plan": {"state": "upcoming", "name": "x", "progress_pct": null}})",
+          summary);
+    TEST_ASSERT_TRUE(summary.plan.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::PlanState::Upcoming), as_int(summary.plan->state));
+    TEST_ASSERT_FALSE(summary.plan->progress_pct.has_value());
+}
+
+/** Lists are capped, and an event without a readable time keeps its other fields. */
+void test_lists_capped() {
+    std::string events;
+    for (int i = 0; i < 10; ++i) {
+        events +=
+            std::string(i ? "," : "") +
+            R"({"t": "22:00", "at": "bad", "kind": "aurora", "title": "A", "importance": "critical"})";
+    }
+    Summary summary;
+    parse(std::string(R"({"api": 1, "events": [)") + events + "]}", summary);
+    TEST_ASSERT_EQUAL_UINT(6, summary.events.size());
+    TEST_ASSERT_FALSE(summary.events[0].at.has_value());
+    TEST_ASSERT_EQUAL_STRING("aurora", summary.events[0].kind.c_str());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::Critical), as_int(summary.events[0].importance));
+}
+
+/** Titles escaped as \uXXXX (as Flask sends them) arrive as UTF-8, oe ligature included. */
+void test_escaped_titles_decoded() {
+    Summary summary;
+    parse(R"({"api": 1, "events": [{"t": "22:00", "kind": "comet", "importance": "high",)"
+          R"( "title": "\u00c9v\u00e9nement \u0153il"}]})",
+          summary);
+    TEST_ASSERT_EQUAL_UINT(1, summary.events.size());
+    TEST_ASSERT_EQUAL_STRING("\xc3\x89v\xc3\xa9nement \xc5\x93il", summary.events[0].title.c_str());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_sample_payload_is_read);
@@ -183,5 +352,14 @@ int main() {
     RUN_TEST(test_number_types);
     RUN_TEST(test_rejected_bodies_keep_previous_summary);
     RUN_TEST(test_label_fallback);
+    RUN_TEST(test_display_settings_read);
+    RUN_TEST(test_display_settings_optional_parts);
+    RUN_TEST(test_display_rotation);
+    RUN_TEST(test_display_settings_invalid);
+    RUN_TEST(test_night_blocks_read);
+    RUN_TEST(test_rotation_read);
+    RUN_TEST(test_plan_absent_or_unknown);
+    RUN_TEST(test_lists_capped);
+    RUN_TEST(test_escaped_titles_decoded);
     return UNITY_END();
 }

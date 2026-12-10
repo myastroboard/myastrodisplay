@@ -20,4 +20,7 @@
 
 #define LV_USE_LOG 0
 
+// The captive portal's "join this Wi-Fi" code.
+#define LV_USE_QRCODE 1
+
 #endif  // LV_CONF_H

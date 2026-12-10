@@ -1,6 +1,6 @@
 # Enclosure
 
-An observatory dome printed in several colours on a multicolour printer, the screen on its front, plus a
+An observatory dome printed in several colours on a multi-material printer, the screen on its front, plus a
 plain single-colour variant for printers without multi-material.
 
 Sources go here: STEP files and one 3MF per colour, and the plain variant.

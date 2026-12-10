@@ -25,4 +25,14 @@ const char* verdict_label_key(Verdict verdict);
 // The built-in English text of a verdict, used when the server sent no label.
 const char* verdict_fallback(Verdict verdict);
 
+// The verdict of a score, with the server's thresholds: go from 60, bof from 40.
+Verdict verdict_of_score(std::optional<int> score);
+
+// A server time ("HH:MM", 24 h) in the user's format: "9:30 PM" when time_format is "12h",
+// unchanged otherwise ("24h", and "auto" until the server resolves it); "-" when empty.
+std::string format_time(const std::string& hhmm, const std::string& time_format);
+
+// text with every "{name}" replaced by value.
+std::string fill_placeholder(std::string text, const char* name, const std::string& value);
+
 }  // namespace mad

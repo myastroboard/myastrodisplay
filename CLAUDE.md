@@ -64,6 +64,10 @@ install its Python dependencies under MSys.
   7.4.3; M0 runs on the board with them (2026-12-09: display, touch, buttons, PWR over USB).
   The battery power-off path is still untested.
 - Code under `src/model/` stays free of Arduino and LVGL so it builds on the host for tests.
-- Text fonts are Latin-1 (server labels carry accents); LVGL's built-in fonts are ASCII only and
-  are disabled in `include/lv_conf.h`.
+- Text fonts are Latin-1 plus Latin Extended-A and typographic punctuation (server labels carry
+  accents, ADR 0004); LVGL's built-in fonts are ASCII only and are disabled in `include/lv_conf.h`.
 - No ports: the device serves nothing except its captive portal during setup.
+- The PlatformIO VS Code extension overwrites `.gitignore` (with its own five lines) and
+  `.vscode/extensions.json` whenever it regenerates the project (`pio project init --ide vscode`).
+  `.vscode/settings.json` turns off the automatic regeneration on a `platformio.ini` change; after
+  a manual "Rebuild IntelliSense Index", check `git diff .gitignore .vscode` and restore them.

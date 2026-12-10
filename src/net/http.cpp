@@ -25,6 +25,8 @@ std::string g_cf_client_id;
 std::string g_cf_client_secret;
 std::string g_language;
 
+std::mutex g_session;
+
 // Retry-After in seconds; the HTTP-date form is not used by MyAstroBoard and is ignored.
 std::optional<int> parse_retry_after(const String& value) {
     if (value.isEmpty()) {
@@ -51,7 +53,12 @@ void http_set_language(const std::string& tag) {
     g_language = tag;
 }
 
+std::mutex& http_session_lock() {
+    return g_session;
+}
+
 HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
+    const std::lock_guard<std::mutex> session(g_session);
     HttpResponse response;
     std::string cf_client_id;
     std::string cf_client_secret;

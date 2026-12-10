@@ -8,7 +8,13 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
-- None.
+- Updates over the air: the screen looks for a new release once a day and installs it when no
+  plan is running, going back to the previous version if the new one cannot reach the server
+  ([ADR 0007](docs/adr/0007-ota-updates.md)).
+- The installer page is live at [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay);
+  the README says how to install, and [docs/PRIVACY.md](docs/PRIVACY.md) lists what the screen keeps and sends.
+- The firmware version is shown at the bottom of the start and setup screens, for at least 2 s
+  at start.
 
 ### Fixes
 

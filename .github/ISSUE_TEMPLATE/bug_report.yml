@@ -58,7 +58,7 @@ body:
     id: firmware
     attributes:
       label: Firmware version
-      description: Shown in MyAstroBoard, My settings > My screens, next to the screen.
+      description: Shown at the bottom of the screen while it starts (unplug it and plug it back in), and in MyAstroBoard, My settings > My screens, next to the screen.
       placeholder: 0.1.0
     validations:
       required: true

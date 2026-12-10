@@ -33,4 +33,7 @@ void setup_screen_show_portal(const char* title, const std::string& ssid,
 void setup_screen_show_pairing(const char* title, const std::string& code, const char* hint,
                                const char* problem);
 
+// Shown for the moment before restarting into a new version.
+void setup_screen_show_update(const char* title, const std::string& version, const char* detail);
+
 }  // namespace mad

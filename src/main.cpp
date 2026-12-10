@@ -1,8 +1,8 @@
 // MyAstroDisplay firmware entry point.
 //
-// M2 in progress: Wi-Fi by Improv Serial and the server address by the MAD1 line protocol, both
-// from the installer page (ADR 0003); then pairing and the summary (server_link.h), shown on the
-// "Now" screen. See README.md for the milestones.
+// Wi-Fi by Improv Serial and the server address by the MAD1 line protocol, both from the installer
+// page (ADR 0003), or through the captive portal; then pairing and the summary (server_link.h),
+// shown on the four screens; updates over the air (ADR 0007). See README.md for the milestones.
 
 #include <Arduino.h>
 #include <lvgl.h>
@@ -20,6 +20,8 @@
 #include "log.h"
 #include "night_screens.h"
 #include "now_screen.h"
+#include "ota.h"
+#include "ota_plan.h"
 #include "power.h"
 #include "screen_deck.h"
 #include "serial_setup.h"
@@ -36,6 +38,8 @@ namespace {
 
 constexpr const char* kTag = "main";
 constexpr uint32_t kWifiTimeoutMs = 15000;
+// The start screen, with the firmware version, stays at least this long.
+constexpr uint32_t kBootScreenMs = 2000;
 constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
 constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
 constexpr uint32_t kAlertCheckMs = 1000;
@@ -71,6 +75,13 @@ mad::Labels g_labels;  // Last labels received (summary or /info), else empty: E
 std::optional<mad::DisplaySettings> g_display_settings;
 int g_brightness = -1;
 uint32_t g_brightness_checked_ms = 0;
+
+// Updates over the air (ADR 0007).
+mad::OtaSchedule g_ota_schedule;
+bool g_ota_looking = false;
+bool g_ota_first_look = false;  // The look in progress is the first since boot.
+std::string g_update_ready;     // A new version written and set to boot; empty: none.
+bool g_update_at_once = false;  // Found by the first look since boot: no waiting.
 
 uint32_t tick_ms() {
     return millis();
@@ -365,6 +376,9 @@ void poll_link() {
     const mad::LinkRequest request = g_in_flight;
     g_in_flight = mad::LinkRequest::None;
     mad::clock_set_from_http_date(response.date);
+    if (response.status >= 200 && response.status < 500) {
+        mad::ota_confirm();  // The server answered: a version just installed is kept.
+    }
     if (generation != g_generation || request == mad::LinkRequest::None) {
         return;  // Sent before start_link(): it belongs to the previous server or pairing.
     }
@@ -470,6 +484,56 @@ void toggle_portal() {
     }
 }
 
+// --- Updates over the air (ADR 0007) ---------------------------------------------------------
+
+// A restart now would not cut anything short: no plan running, no event on screen, no portal.
+bool update_moment() {
+    const bool plan_running =
+        g_summary.plan.has_value() && g_summary.plan->state == mad::PlanState::InProgress;
+    return !plan_running && !mad::event_animation_playing() && !mad::portal_active();
+}
+
+void restart_into_update() {
+    MAD_LOGI(kTag, "restarting into %s", g_update_ready.c_str());
+    if (g_display_ok) {
+        mad::event_animation_close();  // On the top layer: it would hide the message.
+        mad::setup_screen_show_update(label("update_title", "Updating"), g_update_ready,
+                                      label("update_restarting", "Restarting..."));
+        render_now();
+        delay(1500);
+    }
+    ESP.restart();
+}
+
+// Looks for an update once a day (soon after boot first), then restarts into it: at once when the
+// first look since boot found it (unplugging the screen forces an update), else at a quiet moment.
+void update_ota() {
+    mad::OtaResult result;
+    if (mad::ota_poll(result)) {
+        g_ota_looking = false;
+        g_ota_schedule.checked(millis(), result.reached);
+        if (result.ready) {
+            g_update_ready = result.version;
+            g_update_at_once = g_ota_first_look;
+        }
+    }
+    if (!g_update_ready.empty()) {
+        if (g_update_at_once || update_moment()) {
+            restart_into_update();
+        }
+        return;
+    }
+    if (g_ota_looking || !g_link_active || !mad::wifi_connected() || mad::portal_active() ||
+        mad::ota_pending_verify() || !g_ota_schedule.due(millis())) {
+        return;
+    }
+    g_ota_first_look = g_ota_schedule.first();
+    g_ota_looking = mad::ota_start(g_server);
+    if (!g_ota_looking) {
+        g_ota_schedule.checked(millis(), false);
+    }
+}
+
 void factory_reset() {
     MAD_LOGW(kTag, "factory reset");
     mad::settings_erase_all();
@@ -516,6 +580,8 @@ void setup() {
 
     mad::buttons_init(millis());
     mad::settings_begin();
+    mad::ota_begin(millis());
+    g_ota_schedule = mad::OtaSchedule(millis());
     const mad::StoredSettings stored = mad::settings_load();
     mad::http_set_cf_access(stored.cf_client_id, stored.cf_client_secret);
     mad::http_set_language(stored.language);
@@ -543,6 +609,11 @@ void setup() {
         mad::wifi_connect(stored.wifi_ssid, stored.wifi_password, kWifiTimeoutMs);
     }
     show_setup_state();
+    render_now();
+    while (g_display_ok && millis() < kBootScreenMs) {  // Time to read the version.
+        render_now();
+        delay(20);
+    }
     if (mad::wifi_connected()) {
         start_link();
     }
@@ -567,6 +638,8 @@ void loop() {
     }
     update_portal();
     poll_link();
+    mad::ota_check_rollback(millis());
+    update_ota();
     if (paired_and_shown()) {
         apply(g_deck.tick(millis()));
         if (millis() - g_alert_checked_ms >= kAlertCheckMs) {

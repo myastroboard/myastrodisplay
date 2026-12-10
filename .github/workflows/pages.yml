@@ -1,10 +1,12 @@
 # Publishes the latest release's firmware on this repository's GitHub Pages, where the installer
-# page (myastroboard.org/myastrodisplay) and later the screens themselves fetch it. Release assets
+# page (myastroboard.org/myastrodisplay) and the screens themselves fetch it. Release assets
 # cannot be fetched from another site (no CORS headers); GitHub Pages answers any origin
 # (ADR 0006).
 #
 #   firmware/manifest.json                  ESP Web Tools manifest, always the latest release
 #   firmware/myastrodisplay-X.Y.Z-full.bin  the image it flashes
+#   firmware/ota.json                       what the screens read once a day (ADR 0007)
+#   firmware/myastrodisplay-X.Y.Z-ota.bin   the image they download
 #
 # Started when the Release workflow succeeds, or by hand to publish the latest release again.
 # It runs on main, the branch the github-pages environment accepts.
@@ -42,8 +44,12 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir -p site/firmware
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir site/firmware \
-            --pattern "myastrodisplay-$VERSION-full.bin" --pattern SHA256SUMS
+            --pattern "myastrodisplay-$VERSION-full.bin" --pattern "myastrodisplay-$VERSION-ota.bin" \
+            --pattern SHA256SUMS
           (cd site/firmware && sha256sum --check --ignore-missing SHA256SUMS && rm SHA256SUMS)
+          for part in full ota; do
+            test -s "site/firmware/myastrodisplay-$VERSION-$part.bin"
+          done
 
       - name: Write the ESP Web Tools manifest
         run: |
@@ -61,6 +67,35 @@ jobs:
           }
           EOF_MANIFEST
           python3 -m json.tool site/firmware/manifest.json
+
+      # The firmware checks every field (src/model/ota_plan.cpp): the image must be under this
+      # site's firmware/ folder, its size must fit an OTA slot, and its SHA-256 must match.
+      # "api" is the API version the firmware speaks (MAD_API_VERSION in include/config.h).
+      - name: Write the update manifest
+        run: |
+          IMAGE="myastrodisplay-$VERSION-ota.bin"
+          API=$(gh api "repos/$GITHUB_REPOSITORY/contents/include/config.h?ref=v$VERSION" \
+            --jq .content | base64 --decode | sed -n 's/^#define MAD_API_VERSION \([0-9]\+\)$/\1/p')
+          if ! [[ "$API" =~ ^[0-9]+$ ]]; then
+            echo "MAD_API_VERSION not found in include/config.h at v$VERSION"
+            exit 1
+          fi
+          SIZE=$(stat --format=%s "site/firmware/$IMAGE")
+          SHA256=$(sha256sum "site/firmware/$IMAGE" | cut -d' ' -f1)
+          BASE="https://myastroboard.github.io/myastrodisplay/firmware"
+          cat > site/firmware/ota.json <<EOF_OTA
+          {
+            "version": "$VERSION",
+            "api": $API,
+            "url": "$BASE/$IMAGE",
+            "size": $SIZE,
+            "sha256": "$SHA256",
+            "notes": "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          }
+          EOF_OTA
+          python3 -m json.tool site/firmware/ota.json
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Write the landing page
         run: |

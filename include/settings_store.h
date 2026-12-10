@@ -7,6 +7,7 @@
 #include <string>
 
 #include "labels.h"
+#include "ota_plan.h"
 
 namespace mad {
 
@@ -35,6 +36,9 @@ void settings_save_rotation(int degrees);
 void settings_save_language(const std::string& tag);
 // Written only when they changed, to spare the flash.
 void settings_save_labels(const Labels& labels);
+// Over-the-air update bookkeeping (ota_plan.h).
+OtaMemory settings_load_ota();
+void settings_save_ota(const OtaMemory& memory);
 // Clears the token only (revoked: back to pairing).
 void settings_clear_token();
 // Erases everything (factory reset).

@@ -18,6 +18,22 @@ on the home Wi-Fi.
 
 ## What it shows
 
+<table>
+  <tr>
+    <td><img src="docs/images/now.png" width="240" alt="Now: full night in Roswell, score 86 in a ring, GO, clouds 4%, Moon 22%"></td>
+    <td><img src="docs/images/hourly.png" width="240" alt="Hour by hour: tonight 84, best window 21:00-04:30, twelve coloured bars"></td>
+    <td><img src="docs/images/tonight.png" width="240" alt="Tonight's events: ISS pass in 12 min, Geminids peak, Moon and Jupiter"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/plan.png" width="240" alt="Plan running: M 42 until 23:10, 2/5 targets, next NGC 2264"></td>
+    <td><img src="docs/images/event_iss.png" width="240" alt="Event animation: the ISS crossing the sky, in 12 min"></td>
+    <td><img src="docs/images/event_conjunction.png" width="240" alt="Event animation: the Moon and Jupiter side by side, at 02:10"></td>
+  </tr>
+</table>
+
+*Made-up data for Roswell, New Mexico, drawn on a computer by the firmware's own screens
+(`tools/screenshots/`, see [CONTRIBUTING.md](CONTRIBUTING.md)).*
+
 | Screen | Content | When |
 |---|---|---|
 | Now | Where the Sun is (day, civil / nautical / astronomical twilight, full night), the score in a ring that fills to it, GO / MAYBE / NO-GO as the background colour, clouds, Moon; behind them a sky with as many stars as the transparency allows and clouds drifting as the cover says; in rotation mode, each location for 10 s | Always, default |

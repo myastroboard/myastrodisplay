@@ -55,7 +55,7 @@ How the portal works (M2):
 - The serial line protocol for the server address is part of this repository's contract with the
   website page: documented in `docs/` when written (M2), versioned with the firmware.
 - The website page must fetch the firmware and its ESP Web Tools manifest without CORS errors:
-  GitHub Release assets do not allow it. Where the files are served from (the website itself, or
-  this repository's GitHub Pages) is decided in M3.
+  GitHub Release assets do not allow it. They are served from this repository's GitHub Pages
+  ([ADR 0006](0006-firmware-on-github-pages.md)).
 - The setup must be tested on a computer that never ran the development tools before it is
   announced.

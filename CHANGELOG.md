@@ -8,6 +8,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
+- None.
+
+### Fixes
+
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.2.0 (2026-12-10)
+
+### Features
+
 - Updates over the air: the screen looks for a new release once a day and installs it when no
   plan is running, going back to the previous version if the new one cannot reach the server
   ([ADR 0007](docs/adr/0007-ota-updates.md)).

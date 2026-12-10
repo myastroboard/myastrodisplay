@@ -1,5 +1,6 @@
 // MyAstroDisplay - the conversation with the server once its address is known: pairing, then the
-// summary, with every wait the contract asks for (docs/MYASTRODISPLAY.md on the MyAstroBoard side).
+// summary, with every wait the contract asks for (docs/MYASTRODISPLAY_API.md on the MyAstroBoard
+// side).
 //
 //   no token -> POST pair/start -> code shown -> GET pair/poll every poll_interval_s
 //            -> 200: token (saved by the caller) -> GET summary every next_poll_s

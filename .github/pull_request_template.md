@@ -27,5 +27,5 @@ the hardware. Delete this section for a change that does not touch the firmware'
 - [ ] Green: `pio run`, `pio test -e native`, `clang-format --dry-run -Werror $(git ls-files '*.cpp' '*.h')`
 - [ ] Tests added or updated for the change (`src/model/` logic is host-tested)
 - [ ] `CHANGELOG.md` bullet under `## [Unreleased]` (required for `feature/` and `fix/` branches) and `docs/` updated for any user-facing change
-- [ ] Server API unchanged, or the change agreed in MyAstroBoard's `docs/MYASTRODISPLAY.md` first
+- [ ] Server API unchanged, or the change agreed in MyAstroBoard's `docs/MYASTRODISPLAY_API.md` first
 - [ ] All code and comments in English; logging through `MAD_LOG*` only, never a token or password

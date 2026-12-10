@@ -19,7 +19,7 @@ In NVS flash, erased by a factory reset (BOOT held 10 s) or a full install from 
 
 | To | What | When | Country |
 |---|---|---|---|
-| The user's MyAstroBoard server | Device token, firmware version, language, public or local IP address | Every poll ([server contract](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY.md)) | Where the operator hosts it |
+| The user's MyAstroBoard server | Device token, firmware version, language, public or local IP address | Every poll ([server contract](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY_API.md)) | Where the operator hosts it |
 | GitHub Pages (`myastroboard.github.io`) | Public IP address, User-Agent `MyAstroDisplay/<version>`; no token, no server address | Once a day, to look for an update ([ADR 0007](adr/0007-ota-updates.md)) | United States (GitHub, Inc.) |
 
 The screen opens no port, except its Wi-Fi portal while it is open. It sends nothing to any

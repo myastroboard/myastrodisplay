@@ -63,6 +63,9 @@ Without Chrome or Edge, a screen that is already installed can be set up from a 
 for 3 s (or wait two minutes without Wi-Fi), join the `MyAstroDisplay-xxxx` network it shows and
 fill in the page that opens.
 
+The step-by-step guide, with the settings in *My screens* and a troubleshooting table, is in
+MyAstroBoard's documentation: [MyAstroDisplay user guide](https://docs.myastroboard.org/MYASTRODISPLAY.html).
+
 Once installed, the screen updates itself: it looks for a new release soon after it starts, then
 once a day, and restarts into it when no plan is running and no event is on screen (at once when
 found right after a start: unplug it and plug it back in to update now). A new version that cannot
@@ -105,7 +108,7 @@ Why, and how it works on battery: [docs/adr/0002-pwr-button.md](docs/adr/0002-pw
 
 The screen polls one pre-computed summary from `/api/myastrodisplay/v1/`. The contract - pairing
 protocol, status codes, rate limits, payload field by field - is documented in MyAstroBoard:
-[docs/MYASTRODISPLAY.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY.md).
+[docs/MYASTRODISPLAY_API.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY_API.md).
 That page is the source of truth; `test/fixtures/summary_v1.json` is a sample payload for offline work.
 
 ## Layout

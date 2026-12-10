@@ -17,7 +17,7 @@ user does not otherwise have to do.
 
 v1 has no mDNS discovery. The server address is typed during setup. MyAstroBoard shows the address
 to type in *My settings -> My screens* ("Server address to enter...").
-The server contract ([MyAstroBoard docs/MYASTRODISPLAY.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY.md))
+The server contract ([MyAstroBoard docs/MYASTRODISPLAY_API.md](https://github.com/myastroboard/myastroboard/blob/main/docs/MYASTRODISPLAY_API.md))
 documents the same decision.
 
 ## Consequences

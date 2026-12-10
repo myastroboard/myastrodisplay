@@ -32,7 +32,7 @@
   "events": [
     {"t": "21:42", "at": "2026-12-13T21:42:00-07:00", "kind": "iss_pass", "title": "ISS pass, mag -3.6", "importance": "high", "alert_min": 15},
     {"t": "23:00", "at": "2026-12-13T23:00:00-07:00", "kind": "meteor_shower", "title": "Geminids peak", "importance": "high", "alert_min": 30},
-    {"t": "02:10", "at": "2026-12-14T02:10:00-07:00", "kind": "planetary_conjunction", "title": "Moon and Jupiter", "importance": "medium", "alert_min": null}
+    {"t": "02:10", "at": "2026-12-14T02:10:00-07:00", "kind": "moon_conjunction", "title": "Moon and Jupiter", "importance": "medium", "alert_min": null}
   ],
   "plan": {
     "state": "in_progress",

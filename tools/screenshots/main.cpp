@@ -164,12 +164,12 @@ int main() {
     ok &= save("event_iss");
     mad::event_animation_close();
 
-    // The Moon and Jupiter, later in the night: its time under the scene.
+    // The Moon near Jupiter, later in the night: its time under the scene.
     const mad::Event& conjunction = summary.events.at(2);
     mad::event_animation_play(conjunction.kind, conjunction.importance, conjunction.title,
                               conjunction.t);
-    run(2500);
-    ok &= save("event_conjunction");
+    run(3300);  // The shadow sweeps across in 5 s: a crescent by now.
+    ok &= save("event_moon");
     mad::event_animation_close();
 
     return ok ? 0 : 1;

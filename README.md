@@ -4,11 +4,12 @@ A small desk screen that answers "is tonight worth it?" at a glance, and follows
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
 family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.9.3).
 
-> **Status: M3 in progress.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
+> **Status: M3 done, M4 next.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
 > address) or through the Wi-Fi portal, pairing, the four screens polled from the server with
 > display settings, translations, location rotation, event animations and the plan's states. The
-> server side (M1) is done in MyAstroBoard. Releases and the web installer are out (0.1.0);
-> updates over the air are written, not yet tested from one release to the next.
+> server side (M1) is done in MyAstroBoard. Releases, the web installer and updates over the air
+> work (0.2.0 installed itself over the air and was confirmed); the rollback of a failed update
+> is not tested yet.
 
 ## Hardware
 
@@ -27,7 +28,7 @@ on the home Wi-Fi.
   <tr>
     <td><img src="docs/images/plan.png" width="240" alt="Plan running: M 42 until 23:10, 2/5 targets, next NGC 2264"></td>
     <td><img src="docs/images/event_iss.png" width="240" alt="Event animation: the ISS crossing the sky, in 12 min"></td>
-    <td><img src="docs/images/event_conjunction.png" width="240" alt="Event animation: the Moon and Jupiter side by side, at 02:10"></td>
+    <td><img src="docs/images/event_moon.png" width="240" alt="Event animation: the crescent Moon beside Jupiter, at 02:10"></td>
   </tr>
 </table>
 

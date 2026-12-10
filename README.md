@@ -4,11 +4,12 @@ A small desk screen that answers "is tonight worth it?" at a glance, and follows
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
 family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.9.3).
 
-> **Status: M3 in progress.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
+> **Status: M3 done, M4 next.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
 > address) or through the Wi-Fi portal, pairing, the four screens polled from the server with
 > display settings, translations, location rotation, event animations and the plan's states. The
-> server side (M1) is done in MyAstroBoard. Releases and the web installer are out (0.1.0);
-> updates over the air are written, not yet tested from one release to the next.
+> server side (M1) is done in MyAstroBoard. Releases, the web installer and updates over the air
+> work (0.2.0 installed itself over the air and was confirmed); the rollback of a failed update
+> is not tested yet.
 
 ## Hardware
 
@@ -17,6 +18,22 @@ family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled
 on the home Wi-Fi.
 
 ## What it shows
+
+<table>
+  <tr>
+    <td><img src="docs/images/now.png" width="240" alt="Now: full night in Roswell, score 86 in a ring, GO, clouds 4%, Moon 22%"></td>
+    <td><img src="docs/images/hourly.png" width="240" alt="Hour by hour: tonight 84, best window 21:00-04:30, twelve coloured bars"></td>
+    <td><img src="docs/images/tonight.png" width="240" alt="Tonight's events: ISS pass in 12 min, Geminids peak, Moon and Jupiter"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/plan.png" width="240" alt="Plan running: M 42 until 23:10, 2/5 targets, next NGC 2264"></td>
+    <td><img src="docs/images/event_iss.png" width="240" alt="Event animation: the ISS crossing the sky, in 12 min"></td>
+    <td><img src="docs/images/event_moon.png" width="240" alt="Event animation: the crescent Moon beside Jupiter, at 02:10"></td>
+  </tr>
+</table>
+
+*Made-up data for Roswell, New Mexico, drawn on a computer by the firmware's own screens
+(`tools/screenshots/`, see [CONTRIBUTING.md](CONTRIBUTING.md)).*
 
 | Screen | Content | When |
 |---|---|---|

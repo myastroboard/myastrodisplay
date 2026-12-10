@@ -26,7 +26,12 @@ pio device monitor           # serial log
 pio test -e native           # host tests (src/model/)
 clang-format --dry-run -Werror $(git ls-files '*.cpp' '*.h')   # format check (src/fonts/ excluded)
 node scripts/gen_fonts.mjs   # regenerate src/fonts/
+pio run -e screenshots && .pio/build/screenshots/program   # README images (docs/images/)
 ```
+
+The README images are the real screens, drawn on the computer with LVGL from made-up data
+(`tools/screenshots/roswell.json`, at a frozen time). After changing a screen, run the last command
+from the repository root and commit the new `docs/images/*.png`.
 
 CI runs the format check, the host tests and the firmware build on every pull request, and a
 `feature/` or `fix/` branch must add a `CHANGELOG.md` entry.

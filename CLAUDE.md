@@ -51,6 +51,7 @@ pio device monitor           # serial log
 pio test -e native           # host tests (src/model/), needs g++ on the PATH
 clang-format --dry-run -Werror $(git ls-files '*.cpp' '*.h')   # format check (src/fonts/ excluded)
 node scripts/gen_fonts.mjs   # regenerate src/fonts/ (Node.js)
+pio run -e screenshots && .pio/build/screenshots/program   # README images, from the repo root
 ```
 
 On Windows, run `pio` from PowerShell or cmd, not Git Bash: the pioarduino platform refuses to

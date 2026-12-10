@@ -65,4 +65,22 @@ std::optional<int> clock_local_minutes() {
     return local.tm_hour * 60 + local.tm_min;
 }
 
+std::optional<int> clock_local_minutes_in(const std::string& tz_posix) {
+    if (tz_posix.empty() || tz_posix == g_timezone) {
+        return clock_local_minutes();
+    }
+    // The TZ variable is switched for one conversion, then put back (the UI task is the only one
+    // reading the local time).
+    setenv("TZ", tz_posix.c_str(), 1);
+    tzset();
+    const std::optional<int> minutes = clock_local_minutes();
+    if (g_timezone.empty()) {
+        unsetenv("TZ");
+    } else {
+        setenv("TZ", g_timezone.c_str(), 1);
+    }
+    tzset();
+    return minutes;
+}
+
 }  // namespace mad

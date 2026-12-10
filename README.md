@@ -18,7 +18,7 @@ on the home Wi-Fi.
 
 | Screen | Content | When |
 |---|---|---|
-| Now | Big score, GO / MAYBE / NO-GO as the background colour, clouds, Moon; in rotation mode, each location for 10 s | Always, default |
+| Now | Where the Sun is (day, civil / nautical / astronomical twilight, full night), the score in a ring that fills to it, GO / MAYBE / NO-GO as the background colour, clouds, Moon; behind them a sky with as many stars as the transparency allows and clouds drifting as the cover says; in rotation mode, each location for 10 s | Always, default |
 | Hour by hour | 12 bars from 18:00, coloured by verdict, a mark under each (night or day); tonight's score and best window | Always |
 | Tonight | Tonight's events, by time, 4 lines at most, with a countdown during the reminder | When there is at least one |
 | Plan | Current target, progress, next target, end; or the start of an upcoming plan | While a plan is upcoming or running (the default while it runs) |

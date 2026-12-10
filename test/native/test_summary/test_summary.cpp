@@ -247,7 +247,11 @@ void test_night_blocks_read() {
     TEST_ASSERT_EQUAL_INT(as_int(Verdict::Go), as_int(summary.tonight.verdict));
     TEST_ASSERT_EQUAL_STRING("22:00", summary.tonight.best_start.c_str());
     TEST_ASSERT_EQUAL_STRING("03:30", summary.tonight.best_end.c_str());
+    TEST_ASSERT_EQUAL_STRING("16:55", summary.night.sunset.c_str());
+    TEST_ASSERT_EQUAL_STRING("18:05", summary.night.nautical_dusk.c_str());
     TEST_ASSERT_EQUAL_STRING("18:41", summary.night.astro_dusk.c_str());
+    TEST_ASSERT_EQUAL_STRING("07:28", summary.night.nautical_dawn.c_str());
+    TEST_ASSERT_EQUAL_STRING("08:38", summary.night.sunrise.c_str());
     TEST_ASSERT_EQUAL_STRING("23:58", summary.night.moon_set.c_str());
 
     TEST_ASSERT_EQUAL_UINT(12, summary.hourly.size());
@@ -277,19 +281,23 @@ void test_night_blocks_read() {
     TEST_ASSERT_EQUAL(0, summary.plan->others);
 }
 
-/** Rotation entries carry their own location, now and tonight. */
+/** Rotation entries carry their own location, now, tonight and night times. */
 void test_rotation_read() {
     const char* json = R"({"api": 1, "rotation": [
         {"location": {"id": "a", "name": "Jardin"}, "now": {"score": 70, "verdict": "go"},
          "tonight": {"score": 80, "verdict": "go"}},
         {"location": {"id": "b", "name": "Montagne"}, "now": {"score": null, "verdict": "unknown"},
-         "tonight": {"score": 30, "verdict": "nogo"}}]})";
+         "tonight": {"score": 30, "verdict": "nogo"},
+         "night": {"sunset": "17:02", "astro_dusk": null}}]})";
     Summary summary;
     TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
     TEST_ASSERT_EQUAL_UINT(2, summary.rotation.size());
     TEST_ASSERT_EQUAL_STRING("Montagne", summary.rotation[1].location.name.c_str());
     TEST_ASSERT_FALSE(summary.rotation[1].now.score.has_value());
     TEST_ASSERT_EQUAL_INT(as_int(Verdict::NoGo), as_int(summary.rotation[1].tonight.verdict));
+    TEST_ASSERT_EQUAL_STRING("17:02", summary.rotation[1].night.sunset.c_str());
+    TEST_ASSERT_TRUE(summary.rotation[1].night.astro_dusk.empty());
+    TEST_ASSERT_TRUE(summary.rotation[0].night.sunset.empty());
 }
 
 /** No plan, or a plan in a state the firmware does not know, hides the Plan screen. */

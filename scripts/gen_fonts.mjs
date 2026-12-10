@@ -20,7 +20,7 @@ const FONTS = [
   { name: "mad_font_14", file: "Montserrat-Medium.ttf", size: 14, range: TEXT },
   { name: "mad_font_20", file: "Montserrat-Medium.ttf", size: 20, range: TEXT },
   { name: "mad_font_32", file: "Montserrat-SemiBold.ttf", size: 32, range: TEXT },
-  { name: "mad_font_score", file: "Montserrat-SemiBold.ttf", size: 96, range: "0x2D,0x30-0x39" },
+  { name: "mad_font_score", file: "Montserrat-SemiBold.ttf", size: 64, range: "0x2D,0x30-0x39" },
 ];
 
 mkdirSync(OUTPUT_DIR, { recursive: true });

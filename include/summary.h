@@ -40,9 +40,17 @@ struct TonightConditions {
     std::string best_end;
 };
 
+// The next dusk and the next dawn, "HH:MM", empty when unknown or when the Sun does not get that
+// low (polar summer).
 struct Night {
-    std::string astro_dusk;  // "HH:MM", empty when unknown.
+    std::string sunset;
+    std::string civil_dusk;
+    std::string nautical_dusk;
+    std::string astro_dusk;
     std::string astro_dawn;
+    std::string nautical_dawn;
+    std::string civil_dawn;
+    std::string sunrise;
     std::string moon_rise;
     std::string moon_set;
 };
@@ -58,6 +66,7 @@ struct RotationEntry {
     Location location;
     NowConditions now;
     TonightConditions tonight;
+    Night night;  // The location's own times (no Moon times).
 };
 
 enum class Importance { Critical, High, Medium, Low };

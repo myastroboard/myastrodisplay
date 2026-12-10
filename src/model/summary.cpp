@@ -61,6 +61,19 @@ NowConditions parse_now(JsonObjectConst block) {
     return now;
 }
 
+Night parse_night(JsonObjectConst block) {
+    Night night;
+    night.sunset = str(block["sunset"]);
+    night.civil_dusk = str(block["civil_dusk"]);
+    night.nautical_dusk = str(block["nautical_dusk"]);
+    night.astro_dusk = str(block["astro_dusk"]);
+    night.astro_dawn = str(block["astro_dawn"]);
+    night.nautical_dawn = str(block["nautical_dawn"]);
+    night.civil_dawn = str(block["civil_dawn"]);
+    night.sunrise = str(block["sunrise"]);
+    return night;
+}
+
 TonightConditions parse_tonight(JsonObjectConst block) {
     TonightConditions tonight;
     tonight.score = opt_int(block["score"]);
@@ -204,8 +217,7 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
     parsed.tonight = parse_tonight(root["tonight"]);
 
     JsonObjectConst night = root["night"];
-    parsed.night.astro_dusk = str(night["astro_dusk"]);
-    parsed.night.astro_dawn = str(night["astro_dawn"]);
+    parsed.night = parse_night(night);
     parsed.night.moon_rise = str(night["moon"]["rise"]);
     parsed.night.moon_set = str(night["moon"]["set"]);
     parsed.moon_phase_pct = opt_int(night["moon"]["phase_pct"]);
@@ -221,7 +233,7 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
             break;
         }
         parsed.rotation.push_back({parse_location(entry["location"]), parse_now(entry["now"]),
-                                   parse_tonight(entry["tonight"])});
+                                   parse_tonight(entry["tonight"]), parse_night(entry["night"])});
     }
     for (JsonObjectConst item : root["events"].as<JsonArrayConst>()) {
         if (parsed.events.size() == kMaxEvents) {

@@ -7,7 +7,7 @@
 #include <ctime>
 
 #include "log.h"
-#include "server_link.h"
+#include "timestamps.h"
 
 namespace mad {
 namespace {
@@ -46,6 +46,13 @@ void clock_set_timezone(const std::string& tz_posix) {
     setenv("TZ", tz_posix.c_str(), 1);
     tzset();
     MAD_LOGI(kTag, "timezone %s", tz_posix.c_str());
+}
+
+std::optional<int64_t> clock_now_unix() {
+    if (!g_clock_set) {
+        return std::nullopt;
+    }
+    return static_cast<int64_t>(std::time(nullptr));
 }
 
 std::optional<int> clock_local_minutes() {

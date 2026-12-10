@@ -7,6 +7,8 @@
 #include <cstring>
 #include <utility>
 
+#include "timestamps.h"
+
 namespace mad {
 namespace {
 
@@ -30,6 +32,84 @@ std::optional<float> opt_float(JsonVariantConst value) {
 std::string str(JsonVariantConst value) {
     const char* text = value.as<const char*>();
     return text != nullptr ? std::string(text) : std::string();
+}
+
+// The most entries read from a list: more than the screens show, so a server bug cannot exhaust
+// the memory.
+constexpr std::size_t kMaxHourly = 24;
+constexpr std::size_t kMaxRotation = 4;
+constexpr std::size_t kMaxEvents = 6;
+
+Verdict parse_verdict(JsonVariantConst value);
+
+Location parse_location(JsonObjectConst block) {
+    Location location;
+    location.id = str(block["id"]);
+    location.name = str(block["name"]);
+    location.tz = str(block["tz"]);
+    location.tz_posix = str(block["tz_posix"]);
+    return location;
+}
+
+NowConditions parse_now(JsonObjectConst block) {
+    NowConditions now;
+    now.score = opt_int(block["score"]);
+    now.verdict = parse_verdict(block["verdict"]);
+    now.clouds_pct = opt_int(block["clouds_pct"]);
+    now.seeing = opt_float(block["seeing"]);
+    now.transparency = opt_float(block["transparency"]);
+    return now;
+}
+
+TonightConditions parse_tonight(JsonObjectConst block) {
+    TonightConditions tonight;
+    tonight.score = opt_int(block["score"]);
+    tonight.verdict = parse_verdict(block["verdict"]);
+    tonight.best_start = str(block["best_start"]);
+    tonight.best_end = str(block["best_end"]);
+    return tonight;
+}
+
+Importance parse_importance(const std::string& value) {
+    if (value == "critical") {
+        return Importance::Critical;
+    }
+    if (value == "high") {
+        return Importance::High;
+    }
+    if (value == "medium") {
+        return Importance::Medium;
+    }
+    return Importance::Low;
+}
+
+// A plan in a state the firmware does not know is not shown: no guessed state.
+std::optional<Plan> parse_plan(JsonVariantConst value) {
+    JsonObjectConst block = value.as<JsonObjectConst>();
+    if (block.isNull()) {
+        return std::nullopt;
+    }
+    Plan plan;
+    const std::string state = str(block["state"]);
+    if (state == "in_progress") {
+        plan.state = PlanState::InProgress;
+    } else if (state == "upcoming") {
+        plan.state = PlanState::Upcoming;
+    } else {
+        return std::nullopt;
+    }
+    plan.name = str(block["name"]);
+    plan.location_name = str(block["location_name"]);
+    plan.target = str(block["target"]);
+    plan.starts = str(block["starts"]);
+    plan.target_ends = str(block["target_ends"]);
+    plan.next = str(block["next"]);
+    plan.ends = str(block["ends"]);
+    plan.progress_pct = opt_int(block["progress_pct"]);
+    plan.targets_total = opt_int(block["targets_total"]);
+    plan.targets_done = opt_int(block["targets_done"]);
+    plan.others = opt_int(block["others"]).value_or(0);
+    return plan;
 }
 
 Verdict parse_verdict(JsonVariantConst value) {
@@ -119,20 +199,44 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
     parsed.language = str(root["language"]);
     parsed.time_format = str(root["time_format"]);
 
-    JsonObjectConst location = root["location"];
-    parsed.location.id = str(location["id"]);
-    parsed.location.name = str(location["name"]);
-    parsed.location.tz = str(location["tz"]);
-    parsed.location.tz_posix = str(location["tz_posix"]);
+    parsed.location = parse_location(root["location"]);
+    parsed.now = parse_now(root["now"]);
+    parsed.tonight = parse_tonight(root["tonight"]);
 
-    JsonObjectConst now = root["now"];
-    parsed.now.score = opt_int(now["score"]);
-    parsed.now.verdict = parse_verdict(now["verdict"]);
-    parsed.now.clouds_pct = opt_int(now["clouds_pct"]);
-    parsed.now.seeing = opt_float(now["seeing"]);
-    parsed.now.transparency = opt_float(now["transparency"]);
+    JsonObjectConst night = root["night"];
+    parsed.night.astro_dusk = str(night["astro_dusk"]);
+    parsed.night.astro_dawn = str(night["astro_dawn"]);
+    parsed.night.moon_rise = str(night["moon"]["rise"]);
+    parsed.night.moon_set = str(night["moon"]["set"]);
+    parsed.moon_phase_pct = opt_int(night["moon"]["phase_pct"]);
 
-    parsed.moon_phase_pct = opt_int(root["night"]["moon"]["phase_pct"]);
+    for (JsonObjectConst bar : root["hourly"].as<JsonArrayConst>()) {
+        if (parsed.hourly.size() == kMaxHourly) {
+            break;
+        }
+        parsed.hourly.push_back({str(bar["t"]), opt_int(bar["score"]), bar["night"] == true});
+    }
+    for (JsonObjectConst entry : root["rotation"].as<JsonArrayConst>()) {
+        if (parsed.rotation.size() == kMaxRotation) {
+            break;
+        }
+        parsed.rotation.push_back({parse_location(entry["location"]), parse_now(entry["now"]),
+                                   parse_tonight(entry["tonight"])});
+    }
+    for (JsonObjectConst item : root["events"].as<JsonArrayConst>()) {
+        if (parsed.events.size() == kMaxEvents) {
+            break;
+        }
+        Event event;
+        event.t = str(item["t"]);
+        event.at = parse_iso_datetime(str(item["at"]));
+        event.kind = str(item["kind"]);
+        event.title = str(item["title"]);
+        event.importance = parse_importance(str(item["importance"]));
+        event.alert_min = opt_int(item["alert_min"]);
+        parsed.events.push_back(std::move(event));
+    }
+    parsed.plan = parse_plan(root["plan"]);
 
     parsed.display = parse_display(root["display"]);
 

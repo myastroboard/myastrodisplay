@@ -238,6 +238,91 @@ void test_display_settings_invalid() {
     }
 }
 
+/** The night blocks of the sample payload: tonight, night times, hourly bars, events, plan. */
+void test_night_blocks_read() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(read_fixture(), summary)));
+
+    TEST_ASSERT_EQUAL(82, summary.tonight.score.value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::Go), as_int(summary.tonight.verdict));
+    TEST_ASSERT_EQUAL_STRING("22:00", summary.tonight.best_start.c_str());
+    TEST_ASSERT_EQUAL_STRING("03:30", summary.tonight.best_end.c_str());
+    TEST_ASSERT_EQUAL_STRING("18:41", summary.night.astro_dusk.c_str());
+    TEST_ASSERT_EQUAL_STRING("23:58", summary.night.moon_set.c_str());
+
+    TEST_ASSERT_EQUAL_UINT(12, summary.hourly.size());
+    TEST_ASSERT_EQUAL_STRING("18:00", summary.hourly[0].t.c_str());
+    TEST_ASSERT_FALSE(summary.hourly[0].score.has_value());
+    TEST_ASSERT_FALSE(summary.hourly[0].night);
+    TEST_ASSERT_EQUAL(64, summary.hourly[2].score.value());
+    TEST_ASSERT_TRUE(summary.hourly[2].night);
+
+    TEST_ASSERT_TRUE(summary.rotation.empty());
+
+    TEST_ASSERT_EQUAL_UINT(2, summary.events.size());
+    const mad::Event& iss = summary.events[0];
+    TEST_ASSERT_EQUAL_STRING("iss_pass", iss.kind.c_str());
+    TEST_ASSERT_EQUAL_STRING("22:42", iss.t.c_str());
+    TEST_ASSERT_EQUAL_INT64(1796852520, iss.at.value());  // 2026-12-09 21:42 UTC.
+    TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::High), as_int(iss.importance));
+    TEST_ASSERT_EQUAL(10, iss.alert_min.value());
+    TEST_ASSERT_FALSE(summary.events[1].alert_min.has_value());
+    TEST_ASSERT_EQUAL_STRING("G\xc3\xa9minides", summary.events[1].title.c_str());
+
+    TEST_ASSERT_TRUE(summary.plan.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::PlanState::InProgress), as_int(summary.plan->state));
+    TEST_ASSERT_EQUAL_STRING("M 42", summary.plan->target.c_str());
+    TEST_ASSERT_EQUAL(35, summary.plan->progress_pct.value());
+    TEST_ASSERT_EQUAL(4, summary.plan->targets_total.value());
+    TEST_ASSERT_EQUAL(0, summary.plan->others);
+}
+
+/** Rotation entries carry their own location, now and tonight. */
+void test_rotation_read() {
+    const char* json = R"({"api": 1, "rotation": [
+        {"location": {"id": "a", "name": "Jardin"}, "now": {"score": 70, "verdict": "go"},
+         "tonight": {"score": 80, "verdict": "go"}},
+        {"location": {"id": "b", "name": "Montagne"}, "now": {"score": null, "verdict": "unknown"},
+         "tonight": {"score": 30, "verdict": "nogo"}}]})";
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_EQUAL_UINT(2, summary.rotation.size());
+    TEST_ASSERT_EQUAL_STRING("Montagne", summary.rotation[1].location.name.c_str());
+    TEST_ASSERT_FALSE(summary.rotation[1].now.score.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(Verdict::NoGo), as_int(summary.rotation[1].tonight.verdict));
+}
+
+/** No plan, or a plan in a state the firmware does not know, hides the Plan screen. */
+void test_plan_absent_or_unknown() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None),
+                          as_int(parse(R"({"api": 1, "plan": null})", summary)));
+    TEST_ASSERT_FALSE(summary.plan.has_value());
+    parse(R"({"api": 1, "plan": {"state": "finished", "name": "x"}})", summary);
+    TEST_ASSERT_FALSE(summary.plan.has_value());
+    parse(R"({"api": 1, "plan": {"state": "upcoming", "name": "x", "progress_pct": null}})",
+          summary);
+    TEST_ASSERT_TRUE(summary.plan.has_value());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::PlanState::Upcoming), as_int(summary.plan->state));
+    TEST_ASSERT_FALSE(summary.plan->progress_pct.has_value());
+}
+
+/** Lists are capped, and an event without a readable time keeps its other fields. */
+void test_lists_capped() {
+    std::string events;
+    for (int i = 0; i < 10; ++i) {
+        events +=
+            std::string(i ? "," : "") +
+            R"({"t": "22:00", "at": "bad", "kind": "aurora", "title": "A", "importance": "critical"})";
+    }
+    Summary summary;
+    parse(std::string(R"({"api": 1, "events": [)") + events + "]}", summary);
+    TEST_ASSERT_EQUAL_UINT(6, summary.events.size());
+    TEST_ASSERT_FALSE(summary.events[0].at.has_value());
+    TEST_ASSERT_EQUAL_STRING("aurora", summary.events[0].kind.c_str());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::Critical), as_int(summary.events[0].importance));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_sample_payload_is_read);
@@ -253,5 +338,9 @@ int main() {
     RUN_TEST(test_display_settings_optional_parts);
     RUN_TEST(test_display_rotation);
     RUN_TEST(test_display_settings_invalid);
+    RUN_TEST(test_night_blocks_read);
+    RUN_TEST(test_rotation_read);
+    RUN_TEST(test_plan_absent_or_unknown);
+    RUN_TEST(test_lists_capped);
     return UNITY_END();
 }

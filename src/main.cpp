@@ -11,10 +11,13 @@
 #include "config.h"
 #include "display.h"
 #include "http.h"
+#include "http_worker.h"
 #include "labels.h"
 #include "log.h"
+#include "night_screens.h"
 #include "now_screen.h"
 #include "power.h"
+#include "screen_deck.h"
 #include "serial_setup.h"
 #include "server_link.h"
 #include "server_url.h"
@@ -29,7 +32,8 @@ namespace {
 
 constexpr const char* kTag = "main";
 constexpr uint32_t kWifiTimeoutMs = 15000;
-constexpr uint32_t kBrightnessCheckMs = 20000;  // The dimming window is in whole minutes.
+constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
+constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
 
 bool g_display_ok = false;
 
@@ -37,7 +41,14 @@ bool g_display_ok = false;
 mad::ServerLink g_link;
 mad::ServerUrl g_server;
 bool g_link_active = false;
+// The request the HTTP task is sending, and the link generation it belongs to: an answer from
+// before start_link() (new server, new pairing) is dropped.
+mad::LinkRequest g_in_flight = mad::LinkRequest::None;
+uint32_t g_generation = 0;
 
+mad::Summary g_summary;  // The last one received; empty until then (every value "-").
+mad::ScreenDeck g_deck;
+uint32_t g_countdown_refreshed_ms = 0;
 mad::Labels g_labels;  // Last labels received (summary or /info), else empty: English.
 std::optional<mad::DisplaySettings> g_display_settings;
 int g_brightness = -1;
@@ -85,6 +96,69 @@ void show_setup_state() {
     }
 }
 
+bool paired_and_shown() {
+    return g_display_ok && g_link_active && g_link.stage() == mad::LinkStage::Paired;
+}
+
+// Shows the deck's current screen, refreshed from the last summary.
+void show_current_screen() {
+    if (!paired_and_shown()) {
+        return;
+    }
+    switch (g_deck.current()) {
+        case mad::ScreenId::Now:
+            mad::now_screen_update(g_summary, g_deck.location_index());
+            mad::now_screen_show();
+            break;
+        case mad::ScreenId::Hourly:
+            mad::hourly_screen_show();
+            break;
+        case mad::ScreenId::Tonight:
+            mad::tonight_screen_update(g_summary, mad::clock_now_unix());
+            mad::tonight_screen_show();
+            break;
+        case mad::ScreenId::Plan:
+            mad::plan_screen_show();
+            break;
+    }
+}
+
+void apply(const mad::DeckChange& change) {
+    if (change.screen || change.location) {
+        show_current_screen();
+    }
+}
+
+// Fills every screen from a summary; the deck then picks the one to show.
+void use_summary(const mad::Summary& summary) {
+    g_summary = summary;
+    if (g_display_ok) {
+        mad::hourly_screen_update(g_summary);
+        mad::plan_screen_update(g_summary);
+    }
+    g_deck.set_summary(g_summary, millis());
+    show_current_screen();
+}
+
+// Touch: swipe left or tap for the next screen, swipe right for the previous one.
+void on_screen_input(lv_event_t* event) {
+    if (!paired_and_shown()) {
+        return;
+    }
+    const lv_event_code_t code = lv_event_get_code(event);
+    if (code == LV_EVENT_GESTURE) {
+        const lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
+        if (dir == LV_DIR_LEFT) {
+            apply(g_deck.next(millis()));
+        } else if (dir == LV_DIR_RIGHT) {
+            apply(g_deck.previous(millis()));
+        }
+        lv_indev_wait_release(lv_indev_active());  // No click after the swipe.
+    } else if (code == LV_EVENT_SHORT_CLICKED) {
+        apply(g_deck.next(millis()));
+    }
+}
+
 const char* problem_text(mad::LinkProblem problem, bool pairing) {
     switch (problem) {
         case mad::LinkProblem::Unreachable:
@@ -109,7 +183,7 @@ void show_link_state() {
     }
     if (g_link.stage() == mad::LinkStage::Paired) {
         mad::now_screen_set_problem(problem_text(g_link.problem(), false));
-        mad::now_screen_show();
+        show_current_screen();
         return;
     }
     mad::setup_screen_show_pairing(
@@ -124,11 +198,11 @@ void start_link() {
     g_labels = stored.labels;
     g_link_active = !stored.server_url.empty() &&
                     mad::parse_server_url(stored.server_url, g_server) == mad::UrlError::None;
+    ++g_generation;
+    g_in_flight = mad::LinkRequest::None;
     if (g_link_active) {
         g_link.begin(stored.token, millis());
-        if (g_display_ok && !stored.token.empty()) {
-            mad::now_screen_update(mad::Summary());  // Every value "-" until the first summary.
-        }
+        use_summary(mad::Summary());  // Every value "-" until the first summary.
         show_link_state();
     }
 }
@@ -157,30 +231,35 @@ void accept_summary(const std::string& body) {
         mad::settings_save_rotation(summary.display->rotation);
     }
     update_brightness();
-    if (g_display_ok) {
-        mad::now_screen_update(summary);
-    }
+    use_summary(summary);
 }
 
-// Sends the request that is due, if any, and acts on the answer. Blocks for the request's length.
+// Hands the due request to the HTTP task, then acts on its answer when it comes back.
 void poll_link() {
-    if (!g_link_active || !mad::wifi_connected()) {
+    mad::HttpResponse response;
+    uint32_t generation = 0;
+    if (!mad::http_worker_take(response, generation)) {
+        if (g_in_flight == mad::LinkRequest::None && g_link_active && mad::wifi_connected()) {
+            const mad::LinkRequest request = g_link.next_request(millis());
+            if (request != mad::LinkRequest::None &&
+                mad::http_worker_submit(g_server, g_link.build(request), g_generation)) {
+                g_in_flight = request;
+            }
+        }
         return;
     }
-    const mad::LinkRequest request = g_link.next_request(millis());
-    if (request == mad::LinkRequest::None) {
-        return;
-    }
-    const mad::HttpResponse response = mad::http_send(g_server, g_link.build(request));
+    const mad::LinkRequest request = g_in_flight;
+    g_in_flight = mad::LinkRequest::None;
     mad::clock_set_from_http_date(response.date);
+    if (generation != g_generation || request == mad::LinkRequest::None) {
+        return;  // Sent before start_link(): it belongs to the previous server or pairing.
+    }
 
     switch (g_link.on_response(request, response, millis())) {
         case mad::LinkEvent::Paired:
             MAD_LOGI(kTag, "paired");
             mad::settings_save_token(g_link.token());
-            if (g_display_ok) {
-                mad::now_screen_update(mad::Summary());  // Every value "-" until the summary.
-            }
+            use_summary(mad::Summary());  // Every value "-" until the first summary.
             break;
         case mad::LinkEvent::Revoked:
             MAD_LOGW(kTag, "token refused (revoked): pairing again");
@@ -222,6 +301,14 @@ void handle(const mad::ButtonEvent& event) {
     if (event.button == Button::Minus && is_long) {
         factory_reset();
     }
+    // PLUS and MINUS step through the screens, like a swipe.
+    if (!is_long && paired_and_shown()) {
+        if (event.button == Button::Plus) {
+            apply(g_deck.next(millis()));
+        } else if (event.button == Button::Minus) {
+            apply(g_deck.previous(millis()));
+        }
+    }
 }
 
 }  // namespace
@@ -245,7 +332,8 @@ void setup() {
         mad::display_set_rotation(stored.rotation);  // The last one received, before any frame.
         mad::touch_init();
         mad::setup_screen_create();
-        mad::now_screen_create();
+        lv_obj_add_event_cb(mad::now_screen_create(), on_screen_input, LV_EVENT_ALL, nullptr);
+        mad::night_screens_create(on_screen_input);
         mad::setup_screen_show(stored.wifi_ssid.empty() ? mad::SetupStage::NeedWifi
                                                         : mad::SetupStage::ConnectingWifi);
         render_now();  // Draw the first frame before lighting the panel.
@@ -255,6 +343,7 @@ void setup() {
     }
 
     mad::wifi_begin();
+    mad::http_worker_begin();
     if (!stored.wifi_ssid.empty()) {
         mad::wifi_connect(stored.wifi_ssid, stored.wifi_password, kWifiTimeoutMs);
     }
@@ -277,6 +366,14 @@ void loop() {
         }
     }
     poll_link();
+    if (paired_and_shown()) {
+        apply(g_deck.tick(millis()));
+        if (g_deck.current() == mad::ScreenId::Tonight &&
+            millis() - g_countdown_refreshed_ms >= kCountdownRefreshMs) {
+            g_countdown_refreshed_ms = millis();
+            mad::tonight_screen_update(g_summary, mad::clock_now_unix());
+        }
+    }
     if (millis() - g_brightness_checked_ms >= kBrightnessCheckMs) {
         g_brightness_checked_ms = millis();
         update_brightness();

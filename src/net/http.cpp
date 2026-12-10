@@ -7,6 +7,7 @@
 
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 
 #include "config.h"
 #include "log.h"
@@ -18,6 +19,8 @@ constexpr const char* kTag = "http";
 constexpr uint16_t kTimeoutMs = 10000;
 constexpr int32_t kConnectTimeoutMs = 8000;
 
+// Set from loop(), read by the HTTP task (http_worker.h): copied under the lock.
+std::mutex g_settings_lock;
 std::string g_cf_client_id;
 std::string g_cf_client_secret;
 std::string g_language;
@@ -38,16 +41,27 @@ std::optional<int> parse_retry_after(const String& value) {
 }  // namespace
 
 void http_set_cf_access(const std::string& client_id, const std::string& client_secret) {
+    const std::lock_guard<std::mutex> lock(g_settings_lock);
     g_cf_client_id = client_id;
     g_cf_client_secret = client_secret;
 }
 
 void http_set_language(const std::string& tag) {
+    const std::lock_guard<std::mutex> lock(g_settings_lock);
     g_language = tag;
 }
 
 HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
     HttpResponse response;
+    std::string cf_client_id;
+    std::string cf_client_secret;
+    std::string language;
+    {
+        const std::lock_guard<std::mutex> lock(g_settings_lock);
+        cf_client_id = g_cf_client_id;
+        cf_client_secret = g_cf_client_secret;
+        language = g_language;
+    }
 
     std::unique_ptr<NetworkClient> client;
     if (server.https) {
@@ -73,8 +87,8 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
 
     http.addHeader("Accept", "application/json");
     http.addHeader("X-MyAstroDisplay-Firmware", MAD_FIRMWARE_VERSION);
-    if (!g_language.empty()) {
-        http.addHeader("Accept-Language", g_language.c_str());
+    if (!language.empty()) {
+        http.addHeader("Accept-Language", language.c_str());
     }
     if (!request.bearer.empty()) {
         http.addHeader("Authorization", ("Bearer " + request.bearer).c_str());
@@ -82,9 +96,9 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
     if (!request.if_none_match.empty()) {
         http.addHeader("If-None-Match", request.if_none_match.c_str());
     }
-    if (!g_cf_client_id.empty() && !g_cf_client_secret.empty()) {
-        http.addHeader("CF-Access-Client-Id", g_cf_client_id.c_str());
-        http.addHeader("CF-Access-Client-Secret", g_cf_client_secret.c_str());
+    if (!cf_client_id.empty() && !cf_client_secret.empty()) {
+        http.addHeader("CF-Access-Client-Id", cf_client_id.c_str());
+        http.addHeader("CF-Access-Client-Secret", cf_client_secret.c_str());
     }
 
     int code = 0;

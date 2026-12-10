@@ -4,6 +4,7 @@
 // (tz_posix): no NTP server, so no third party learns the screen's address.
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -14,6 +15,9 @@ void clock_set_from_http_date(const std::string& date);
 
 // The POSIX TZ rule of the summary's location; empty keeps the current one (UTC at boot).
 void clock_set_timezone(const std::string& tz_posix);
+
+// Unix seconds, or nothing until the clock has been set.
+std::optional<int64_t> clock_now_unix();
 
 // Minutes since local midnight, or nothing until the clock has been set.
 std::optional<int> clock_local_minutes();

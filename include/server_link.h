@@ -56,8 +56,6 @@ bool parse_pair_start(const std::string& body, PairStart& out);
 std::string parse_pair_token(const std::string& body);
 // "123 456": the code as the screen shows it.
 std::string format_pairing_code(const std::string& code);
-// An HTTP Date header (IMF-fixdate, "Tue, 09 Dec 2026 20:30:00 GMT") as Unix seconds.
-std::optional<int64_t> parse_http_date(const std::string& value);
 
 class ServerLink {
   public:

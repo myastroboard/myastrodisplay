@@ -4,8 +4,6 @@
 #include <ArduinoJson.h>
 
 #include <algorithm>
-#include <cstdio>
-#include <cstring>
 
 #include "config.h"
 
@@ -28,16 +26,6 @@ bool due(uint32_t now_ms, uint32_t at_ms) {
 
 uint32_t after(uint32_t now_ms, int seconds) {
     return now_ms + static_cast<uint32_t>(seconds) * 1000U;
-}
-
-// Days from 1970-01-01 to a civil date (proleptic Gregorian), after H. Hinnant's days_from_civil.
-int64_t days_from_civil(int64_t y, unsigned m, unsigned d) {
-    y -= m <= 2 ? 1 : 0;
-    const int64_t era = (y >= 0 ? y : y - 399) / 400;
-    const unsigned yoe = static_cast<unsigned>(y - era * 400);
-    const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + static_cast<int64_t>(doe) - 719468;
 }
 
 }  // namespace
@@ -79,36 +67,6 @@ std::string format_pairing_code(const std::string& code) {
         return code;
     }
     return code.substr(0, 3) + " " + code.substr(3);
-}
-
-std::optional<int64_t> parse_http_date(const std::string& value) {
-    static const char* const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    char weekday[4] = {};
-    char month[4] = {};
-    char zone[4] = {};
-    int day = 0;
-    int year = 0;
-    int hour = 0;
-    int minute = 0;
-    int second = 0;
-    if (std::sscanf(value.c_str(), "%3s, %d %3s %d %d:%d:%d %3s", weekday, &day, month, &year,
-                    &hour, &minute, &second, zone) != 8 ||
-        std::strcmp(zone, "GMT") != 0) {
-        return std::nullopt;
-    }
-    unsigned month_number = 0;
-    for (unsigned i = 0; i < 12; ++i) {
-        if (std::strcmp(month, kMonths[i]) == 0) {
-            month_number = i + 1;
-        }
-    }
-    if (month_number == 0 || day < 1 || day > 31 || year < 2000 || hour > 23 || minute > 59 ||
-        second > 60 || hour < 0 || minute < 0 || second < 0) {
-        return std::nullopt;
-    }
-    const int64_t days = days_from_civil(year, month_number, static_cast<unsigned>(day));
-    return days * 86400 + hour * 3600 + minute * 60 + second;
 }
 
 void ServerLink::begin(const std::string& token, uint32_t now_ms) {

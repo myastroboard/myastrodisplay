@@ -245,18 +245,6 @@ void test_format_pairing_code() {
     TEST_ASSERT_EQUAL_STRING("12345", mad::format_pairing_code("12345").c_str());
 }
 
-/** HTTP dates give Unix time; anything else is refused. */
-void test_parse_http_date() {
-    TEST_ASSERT_EQUAL_INT64(1796848200,
-                            mad::parse_http_date("Wed, 09 Dec 2026 20:30:00 GMT").value());
-    TEST_ASSERT_EQUAL_INT64(951782400,
-                            mad::parse_http_date("Tue, 29 Feb 2000 00:00:00 GMT").value());
-    TEST_ASSERT_FALSE(mad::parse_http_date("").has_value());
-    TEST_ASSERT_FALSE(mad::parse_http_date("Wed, 09 Foo 2026 20:30:00 GMT").has_value());
-    TEST_ASSERT_FALSE(mad::parse_http_date("Wed, 09 Dec 2026 20:30:00 CET").has_value());
-    TEST_ASSERT_FALSE(mad::parse_http_date("Wed, 09 Dec 2026 25:30:00 GMT").has_value());
-}
-
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_starts_pairing_without_token);
@@ -272,6 +260,5 @@ int main() {
     RUN_TEST(test_clock_wrap);
     RUN_TEST(test_parse_pair_start);
     RUN_TEST(test_format_pairing_code);
-    RUN_TEST(test_parse_http_date);
     return UNITY_END();
 }

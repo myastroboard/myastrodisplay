@@ -1,0 +1,99 @@
+# Publishes the latest release's firmware on this repository's GitHub Pages, where the installer
+# page (myastroboard.org/myastrodisplay) and later the screens themselves fetch it. Release assets
+# cannot be fetched from another site (no CORS headers); GitHub Pages answers any origin
+# (ADR 0006).
+#
+#   firmware/manifest.json                  ESP Web Tools manifest, always the latest release
+#   firmware/myastrodisplay-X.Y.Z-full.bin  the image it flashes
+#
+# Started when the Release workflow succeeds, or by hand to publish the latest release again.
+# It runs on main, the branch the github-pages environment accepts.
+
+name: Publish firmware
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected latest release: $TAG"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p site/firmware
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir site/firmware \
+            --pattern "myastrodisplay-$VERSION-full.bin" --pattern SHA256SUMS
+          (cd site/firmware && sha256sum --check --ignore-missing SHA256SUMS && rm SHA256SUMS)
+
+      - name: Write the ESP Web Tools manifest
+        run: |
+          cat > site/firmware/manifest.json <<EOF_MANIFEST
+          {
+            "name": "MyAstroDisplay",
+            "version": "$VERSION",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [{ "path": "myastrodisplay-$VERSION-full.bin", "offset": 0 }]
+              }
+            ]
+          }
+          EOF_MANIFEST
+          python3 -m json.tool site/firmware/manifest.json
+
+      - name: Write the landing page
+        run: |
+          cat > site/index.html <<'EOF_PAGE'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>MyAstroDisplay firmware</title>
+          </head>
+          <body>
+            <h1>MyAstroDisplay firmware</h1>
+            <p>Files for the installer page. To set up a screen, go to
+              <a href="https://myastroboard.org/myastrodisplay">myastroboard.org/myastrodisplay</a>.</p>
+            <p><a href="https://github.com/myastroboard/myastrodisplay/releases">All releases</a></p>
+          </body>
+          </html>
+          EOF_PAGE
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -59,8 +59,10 @@ build without one reports `0.0.0-dev` (`include/config.h`).
    publishes the GitHub release: notes from the changelog and the commits since the previous tag,
    `myastrodisplay-X.Y.Z-full.bin` (first install), `myastrodisplay-X.Y.Z-ota.bin` (updates) and
    `SHA256SUMS`.
-4. Once it is published, `post-release-cleanup.yml` opens a pull request that moves the Unreleased
-   section to `## X.Y.Z (date)` and resets it. Merge it.
+4. Once it is published, `pages.yml` puts the new image and its ESP Web Tools manifest on this
+   repository's GitHub Pages, where the installer page fetches them
+   ([ADR 0006](docs/adr/0006-firmware-on-github-pages.md)), and `post-release-cleanup.yml` opens a
+   pull request that moves the Unreleased section to `## X.Y.Z (date)` and resets it. Merge it.
 
 Push the tag rather than creating the release in GitHub's web page: the workflow creates the
 release itself, with its files.

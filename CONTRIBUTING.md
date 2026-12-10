@@ -39,3 +39,28 @@ by hand, one at a time, after reading their release notes. An update is done whe
 the host tests pass and the screen has been checked on the board (display, touch, buttons, Wi-Fi,
 pairing): the CI cannot see the hardware. Keep CLAUDE.md's "Things to know" in step with the
 pinned versions.
+
+## Releasing
+
+Versions follow [Semantic Versioning](https://semver.org/) and come from the git tag alone: a
+build without one reports `0.0.0-dev` (`include/config.h`).
+
+1. Check that `CHANGELOG.md`'s `## [Unreleased]` section says everything the release brings: it
+   becomes the release notes.
+2. Tag `main` and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag -a v0.1.0 -m "v0.1.0"
+   git push origin v0.1.0
+   ```
+
+3. `release.yml` checks the format, runs the host tests, builds the firmware with that version and
+   publishes the GitHub release: notes from the changelog and the commits since the previous tag,
+   `myastrodisplay-X.Y.Z-full.bin` (first install), `myastrodisplay-X.Y.Z-ota.bin` (updates) and
+   `SHA256SUMS`.
+4. Once it is published, `post-release-cleanup.yml` opens a pull request that moves the Unreleased
+   section to `## X.Y.Z (date)` and resets it. Merge it.
+
+Push the tag rather than creating the release in GitHub's web page: the workflow creates the
+release itself, with its files.

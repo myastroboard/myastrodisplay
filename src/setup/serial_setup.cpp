@@ -14,8 +14,7 @@
 #include "http.h"
 #include "improv.h"
 #include "log.h"
-#include "server_info.h"
-#include "server_url.h"
+#include "server_check.h"
 #include "settings_store.h"
 #include "setup_line.h"
 #include "wifi_link.h"
@@ -25,7 +24,6 @@ namespace {
 
 constexpr const char* kTag = "setup";
 constexpr uint32_t kWifiTimeoutMs = 15000;
-constexpr const char* kInfoPath = "/api/myastrodisplay/v1/info";
 
 improv::FrameReader g_improv;
 LineReader g_lines;
@@ -90,47 +88,13 @@ void answer_improv(const improv::Request& request, SetupChanges& changes) {
 
 // Checks the address, then that a compatible MyAstroBoard answers there, then saves it.
 void set_server(const std::string& text, SetupChanges& changes) {
-    ServerUrl server;
-    const UrlError url_error = parse_server_url(text, server);
-    if (url_error != UrlError::None) {
-        send_line(std::string("ERROR SERVER invalid_url ") + url_error_message(url_error));
+    const ServerCheck check = check_and_save_server(text);
+    if (!check.ok) {
+        send_line("ERROR SERVER " + check.code + (check.detail.empty() ? "" : " " + check.detail));
         return;
-    }
-    if (!wifi_connected()) {
-        send_line("ERROR SERVER no_wifi");
-        return;
-    }
-    HttpRequest request;
-    request.path = kInfoPath;
-    const HttpResponse response = http_send(server, request);
-    if (response.status == 0) {
-        send_line("ERROR SERVER unreachable");
-        return;
-    }
-    if (response.status == 404) {
-        // Connector off, or not a MyAstroBoard at all.
-        send_line("ERROR SERVER disabled");
-        return;
-    }
-    if (response.status != 200) {
-        send_line("ERROR SERVER http_" + std::to_string(response.status));
-        return;
-    }
-    ServerInfo info;
-    const InfoCheck check =
-        check_server_info(response.body.c_str(), response.body.size(), MAD_API_VERSION, info);
-    if (check != InfoCheck::Ok) {
-        send_line(std::string("ERROR SERVER ") + info_check_code(check));
-        return;
-    }
-    settings_save_server(server.base);
-    if (!info.labels.empty()) {
-        settings_save_labels(info.labels);
     }
     changes.server = true;
-    MAD_LOGI(kTag, "server set: %s (MyAstroBoard %s)", server.base.c_str(),
-             info.server_version.c_str());
-    send_line("OK SERVER " + server.base + " " + info.server_version);
+    send_line("OK SERVER " + check.base + " " + check.version);
 }
 
 void set_language(const std::string& tag, SetupChanges& changes) {

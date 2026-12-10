@@ -8,6 +8,7 @@
 #include <lvgl.h>
 
 #include "buttons.h"
+#include "captive_portal.h"
 #include "config.h"
 #include "display.h"
 #include "event_animation.h"
@@ -39,8 +40,16 @@ constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in who
 constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
 constexpr uint32_t kAlertCheckMs = 1000;
 constexpr uint32_t kReplayMs = 20000;  // A replay of an event that is not near yet.
+// Wi-Fi lost for this long opens the portal (a router restarting takes a minute or two).
+constexpr uint32_t kPortalAfterOfflineMs = 120000;
+// A portal opened by hand (PLUS held) closes by itself after this long without a phone.
+constexpr uint32_t kManualPortalMs = 600000;
 
 bool g_display_ok = false;
+uint32_t g_offline_since_ms = 0;  // 0 while connected.
+const char* g_portal_title = "Wi-Fi setup";
+bool g_portal_manual = false;   // Opened by hand while everything worked: stays until used.
+uint32_t g_portal_used_ms = 0;  // Last time a phone was on the portal (or it opened).
 
 // The server conversation, active once an address is stored.
 mad::ServerLink g_link;
@@ -106,7 +115,8 @@ void show_setup_state() {
 }
 
 bool paired_and_shown() {
-    return g_display_ok && g_link_active && g_link.stage() == mad::LinkStage::Paired;
+    return g_display_ok && g_link_active && g_link.stage() == mad::LinkStage::Paired &&
+           !mad::portal_active();
 }
 
 // Shows the deck's current screen, refreshed from the last summary.
@@ -282,7 +292,7 @@ const char* problem_text(mad::LinkProblem problem, bool pairing) {
 
 // Shows the pairing code, or the summary once paired.
 void show_link_state() {
-    if (!g_display_ok || !g_link_active) {
+    if (!g_display_ok || !g_link_active || mad::portal_active()) {
         return;
     }
     if (g_link.stage() == mad::LinkStage::Paired) {
@@ -382,6 +392,84 @@ void poll_link() {
     show_link_state();
 }
 
+// --- Captive portal (ADR 0003 fallback) ------------------------------------------------------
+
+void show_portal(const char* status) {
+    if (g_display_ok) {
+        mad::setup_screen_show_portal(g_portal_title, mad::portal_ssid(), mad::portal_password(),
+                                      status);
+    }
+}
+
+// The portal's progress, drawn at once: the work that follows blocks the loop.
+void portal_progress(const char* text) {
+    show_portal(text);
+    render_now();
+}
+
+void open_portal(const char* title, bool manual = false) {
+    g_portal_title = title;
+    g_portal_manual = manual;
+    g_portal_used_ms = millis();
+    mad::event_animation_close();  // On the top layer: it would hide the portal.
+    g_shown.key.clear();
+    mad::portal_start(portal_progress);
+    show_portal(nullptr);
+}
+
+// Opens the portal when the screen has no working Wi-Fi or no server, and closes it once both
+// work: after a good form, or when the known network comes back with no phone on the portal.
+void update_portal() {
+    const bool connected = mad::wifi_connected();
+    if (!mad::portal_active()) {
+        if (connected) {
+            g_offline_since_ms = 0;
+            return;
+        }
+        if (g_offline_since_ms == 0) {
+            g_offline_since_ms = millis() | 1;
+        }
+        if (millis() - g_offline_since_ms >= kPortalAfterOfflineMs) {
+            MAD_LOGW(kTag, "Wi-Fi lost for %u s",
+                     static_cast<unsigned>(kPortalAfterOfflineMs / 1000));
+            open_portal("Wi-Fi lost");
+        }
+        return;
+    }
+    const mad::PortalResult result = mad::portal_poll();
+    if (result.server) {
+        start_link();  // The new address.
+    }
+    const bool submitted = result.wifi || result.server;
+    if (mad::portal_has_client()) {
+        g_portal_used_ms = millis();
+    }
+    const bool manual_waiting =
+        g_portal_manual && !submitted && millis() - g_portal_used_ms < kManualPortalMs;
+    if (!mad::wifi_connected() || !g_link_active || result.server_failed || manual_waiting ||
+        (!submitted && mad::portal_has_client())) {
+        if (submitted) {
+            show_portal(nullptr);  // The page says what is missing.
+        }
+        return;
+    }
+    mad::portal_stop();
+    g_offline_since_ms = 0;
+    g_portal_manual = false;
+    show_link_state();
+}
+
+// PLUS held: opens the portal to change the Wi-Fi or the server; held again, closes it.
+void toggle_portal() {
+    if (!mad::portal_active()) {
+        open_portal("Change Wi-Fi or server", true);
+    } else if (g_portal_manual && mad::wifi_connected() && g_link_active) {
+        mad::portal_stop();
+        g_portal_manual = false;
+        show_link_state();
+    }
+}
+
 void factory_reset() {
     MAD_LOGW(kTag, "factory reset");
     mad::settings_erase_all();
@@ -404,6 +492,9 @@ void handle(const mad::ButtonEvent& event) {
     }
     if (event.button == Button::Minus && is_long) {
         factory_reset();
+    }
+    if (event.button == Button::Plus && is_long) {
+        toggle_portal();
     }
     // PLUS and MINUS step through the screens, like a swipe.
     if (!is_long && paired_and_shown()) {
@@ -455,6 +546,11 @@ void setup() {
     if (mad::wifi_connected()) {
         start_link();
     }
+    if (!mad::wifi_connected()) {
+        open_portal(stored.wifi_ssid.empty() ? "Wi-Fi setup" : "Wi-Fi not found");
+    } else if (!g_link_active) {
+        open_portal("MyAstroBoard address");
+    }
 }
 
 void loop() {
@@ -469,6 +565,7 @@ void loop() {
             start_link();
         }
     }
+    update_portal();
     poll_link();
     if (paired_and_shown()) {
         apply(g_deck.tick(millis()));

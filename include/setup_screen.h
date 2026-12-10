@@ -23,6 +23,11 @@ lv_obj_t* setup_screen_create();
 // Shows the screen at the given stage.
 void setup_screen_show(SetupStage stage);
 
+// Shows the captive portal: its network and password, a QR code to join it, and a status line
+// (null: how to proceed).
+void setup_screen_show_portal(const char* title, const std::string& ssid,
+                              const std::string& password, const char* status);
+
 // Shows the pairing code ("123 456"; empty while one is being asked for), with its title and
 // hint. problem, when not null, is shown under the code.
 void setup_screen_show_pairing(const char* title, const std::string& code, const char* hint,

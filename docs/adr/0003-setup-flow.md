@@ -32,6 +32,22 @@ The installer is a page of the showcase website, **https://myastroboard.org/myas
 its own access point `MyAstroDisplay-XXXX` with a captive portal asking for the same two things.
 The very first flash still needs Chrome or Edge on a computer.
 
+How the portal works (M2):
+
+- It opens at boot when no Wi-Fi is stored, when the stored network does not answer, or when no
+  server address is stored; after 2 minutes of lost Wi-Fi while running (a router restarting takes
+  a minute or two); and by hand, PLUS held 3 s, to change the network or the server.
+- The access point is WPA2, with a random 8-character password drawn each time it opens, shown on
+  the screen with a QR code that joins it. An open access point would let anyone nearby read the
+  Wi-Fi password typed into the form. The password is never logged.
+- Every DNS name answers with the screen's address and every unknown page redirects to the form, so
+  phones open it by themselves. The form takes the network (suggestions from a scan), its password
+  and the MyAstroBoard address, checked like the USB setup does (`GET /info`, same error codes as
+  [setup-protocol.md](../setup-protocol.md)). Texts are built-in English: no server answers yet.
+- It closes once Wi-Fi and the server both work: after a good form, or when the stored network
+  comes back with no phone on the portal. A portal opened by hand stays until used, or 10 minutes
+  without a phone. Port 80 and the DNS answers exist only while it is open.
+
 ## Consequences
 
 - Nothing to install for users. ESP Web Tools is vendored on the website page (no CDN,

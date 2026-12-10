@@ -24,6 +24,9 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The *Hour by hour*, *Tonight* and *Plan* screens (the last two only when they have something
   to show), location rotation on *Now*, touch and button navigation, and event animations by
   kind ([README](README.md#what-it-shows)).
+- The Wi-Fi portal: without Chrome or Edge, after a Wi-Fi loss, or PLUS held 3 s, the screen opens
+  `MyAstroDisplay-xxxx` (password and QR code on screen) to set the network and the server address
+  ([ADR 0003](docs/adr/0003-setup-flow.md)).
 - A livelier *Now* screen: the Sun's phase from the server's twilight times, a score ring that
   fills on each change, and a sky of stars and clouds drawn from the current conditions.
 

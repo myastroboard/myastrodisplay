@@ -6,7 +6,8 @@ family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled
 
 > **Status: M2 in progress.** On the board: setup over USB (Wi-Fi, server address), pairing, the
 > four screens polled from the server with display settings, translations, location rotation and
-> event animations. The captive portal comes next. The server side (M1) is done in MyAstroBoard.
+> event animations, and the Wi-Fi portal for setup without a computer. The server side (M1) is done
+> in MyAstroBoard.
 
 ## Hardware
 
@@ -53,7 +54,7 @@ The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OF
 | Button | Short press | Long press |
 |---|---|---|
 | PWR | Sleep (press again to wake up) | 3 s: power off on battery, sleep on USB |
-| PLUS | Next screen | - |
+| PLUS | Next screen | 3 s: open the Wi-Fi portal to change the network or the server (again: close it) |
 | BOOT (MINUS) | Previous screen | 10 s: factory reset |
 
 Why, and how it works on battery: [docs/adr/0002-pwr-button.md](docs/adr/0002-pwr-button.md).

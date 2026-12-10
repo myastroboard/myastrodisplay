@@ -1,0 +1,15 @@
+# A pull request from a feature/ or fix/ branch must update CHANGELOG.md (organization standards,
+# section 12). The check itself lives in myastroboard/.github.
+
+name: Require Changelog Entry
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    uses: myastroboard/.github/.github/workflows/require-changelog.yml@main

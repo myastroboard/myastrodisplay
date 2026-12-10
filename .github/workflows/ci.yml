@@ -1,0 +1,87 @@
+# Checks every push to main and every pull request: formatting, host tests, firmware build.
+# The commands are the ones CLAUDE.md lists; tool versions come from requirements-dev.txt.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Format (clang-format)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install clang-format (pinned)
+        run: pip install "$(grep -E '^clang-format==' requirements-dev.txt)"
+
+      # src/fonts/ is generated: .clang-format-ignore leaves it out.
+      - name: Check formatting
+        run: clang-format --dry-run -Werror $(git ls-files '*.cpp' '*.h')
+
+  test:
+    name: Host tests (native)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install PlatformIO (pinned)
+        run: pip install "$(grep -E '^platformio==' requirements-dev.txt)"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-native-${{ hashFiles('platformio.ini') }}
+
+      - name: Run the host tests
+        run: pio test -e native
+
+  build:
+    name: Firmware build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install PlatformIO (pinned)
+        run: pip install "$(grep -E '^platformio==' requirements-dev.txt)"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-esp32-${{ hashFiles('platformio.ini') }}
+
+      - name: Build
+        run: pio run -e waveshare-s3-lcd-154
+
+      - name: Keep the firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ github.sha }}
+          path: |
+            .pio/build/waveshare-s3-lcd-154/firmware.bin
+            .pio/build/waveshare-s3-lcd-154/firmware.factory.bin
+          if-no-files-found: error
+          retention-days: 14

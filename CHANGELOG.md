@@ -13,6 +13,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   ([ADR 0007](docs/adr/0007-ota-updates.md)).
 - The installer page is live at [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay);
   the README says how to install, and [docs/PRIVACY.md](docs/PRIVACY.md) lists what the screen keeps and sends.
+- The firmware version is shown at the bottom of the start and setup screens, for at least 2 s
+  at start.
 
 ### Fixes
 

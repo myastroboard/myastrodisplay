@@ -38,6 +38,8 @@ namespace {
 
 constexpr const char* kTag = "main";
 constexpr uint32_t kWifiTimeoutMs = 15000;
+// The start screen, with the firmware version, stays at least this long.
+constexpr uint32_t kBootScreenMs = 2000;
 constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
 constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
 constexpr uint32_t kAlertCheckMs = 1000;
@@ -607,6 +609,11 @@ void setup() {
         mad::wifi_connect(stored.wifi_ssid, stored.wifi_password, kWifiTimeoutMs);
     }
     show_setup_state();
+    render_now();
+    while (g_display_ok && millis() < kBootScreenMs) {  // Time to read the version.
+        render_now();
+        delay(20);
+    }
     if (mad::wifi_connected()) {
         start_link();
     }

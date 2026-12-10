@@ -1,6 +1,7 @@
 // MyAstroDisplay - the setup screen: a title, one step, and where to go.
 #include "setup_screen.h"
 
+#include "config.h"
 #include "fonts.h"
 #include "portal_page.h"
 
@@ -15,6 +16,7 @@ lv_obj_t* g_title = nullptr;
 lv_obj_t* g_step = nullptr;
 lv_obj_t* g_problem = nullptr;
 lv_obj_t* g_detail = nullptr;
+lv_obj_t* g_version = nullptr;  // Always there: what a bug report asks first.
 
 // The portal: its own screen.
 constexpr int32_t kQrSize = 112;
@@ -97,6 +99,10 @@ lv_obj_t* setup_screen_create() {
 
     g_detail = make_label(g_screen, &mad_font_14, lv_color_hex(0xC8D2DC));
     lv_obj_align(g_detail, LV_ALIGN_BOTTOM_MID, 0, -20);
+
+    g_version = make_label(g_screen, &mad_font_14, lv_color_hex(0x5C6B7A));
+    lv_label_set_text(g_version, "v" MAD_FIRMWARE_VERSION);
+    lv_obj_align(g_version, LV_ALIGN_BOTTOM_MID, 0, -2);
     return g_screen;
 }
 

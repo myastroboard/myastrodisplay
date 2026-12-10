@@ -4,12 +4,19 @@
 #
 # Uses the GH_PAT secret: a pull request opened with the workflow's own GITHUB_TOKEN would not
 # start the CI checks.
+#
+# Started when the Release workflow succeeds (workflow_run): release.yml publishes with the
+# GITHUB_TOKEN, and GitHub does not start workflows on events that token causes, so the
+# "release: published" trigger only covers a release published by hand.
 
 name: Post-Release Cleanup
 
 on:
   release:
     types: [published]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -21,6 +28,7 @@ permissions:
 
 jobs:
   archive-changelog:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -37,11 +45,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           TAG=""
           if [ "$EVENT_NAME" = "release" ] && [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             TAG="$RELEASE_TAG"
+          elif [ "$EVENT_NAME" = "workflow_run" ] && [[ "$WORKFLOW_HEAD_BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            TAG="$WORKFLOW_HEAD_BRANCH"  # The tag that started the Release workflow.
           elif [[ "$INPUT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             TAG="v$INPUT_VERSION"
           else

@@ -21,6 +21,9 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pairing (6-digit code on screen, renewed when it expires) and the *Now* screen polled from
   `/summary` with ETag, `Retry-After` and revocation back to pairing; the clock comes from the
   server's `Date` header, no NTP ([ADR 0005](docs/adr/0005-clock-from-server.md)).
+- The *Hour by hour*, *Tonight* and *Plan* screens (the last two only when they have something
+  to show), location rotation on *Now*, touch and button navigation, and event animations by
+  kind ([README](README.md#what-it-shows)).
 
 ### Fixes
 

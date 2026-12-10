@@ -15,6 +15,10 @@ lv_obj_t* now_screen_create();
 // Makes it the active screen.
 void now_screen_show();
 
+// The verdict changed: the verdict word pulses a few times (the background has already faded to
+// its new colour).
+void now_screen_pulse_verdict();
+
 // A line in place of the "Now" title while the server cannot be reached; null clears it.
 void now_screen_set_problem(const char* problem);
 

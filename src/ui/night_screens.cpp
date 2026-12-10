@@ -144,6 +144,8 @@ void create_tonight() {
 
         row.title = make_label(t.screen, &mad_font_14, kContentWidth - 20, kColorText);
         lv_obj_set_style_text_align(row.title, LV_TEXT_ALIGN_LEFT, 0);
+        // A long title scrolls slowly rather than losing its end.
+        lv_label_set_long_mode(row.title, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
         lv_obj_set_pos(row.title, kMargin + 20, y + 24);
     }
 }
@@ -163,6 +165,41 @@ struct PlanWidgets {
 };
 
 PlanWidgets g_plan;
+std::string g_plan_target;  // The target shown, to notice the plan moving on.
+lv_obj_t* g_plan_ring = nullptr;
+
+void set_x_exec(void* var, int32_t v) {
+    lv_obj_set_x(static_cast<lv_obj_t*>(var), v);
+}
+
+void plan_ring_exec(void* var, int32_t v) {
+    auto* ring = static_cast<lv_obj_t*>(var);
+    lv_obj_set_size(ring, v, v * 2 / 5);
+    lv_obj_align_to(ring, g_plan.target, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_set_style_border_opa(ring, static_cast<lv_opa_t>(255 - (v - 60) * 255 / 160), 0);
+}
+
+// The plan moved on: the new target slides in from the right and a ring spreads around it.
+void animate_next_target() {
+    lv_anim_t slide;
+    lv_anim_init(&slide);
+    lv_anim_set_var(&slide, g_plan.target);
+    lv_anim_set_exec_cb(&slide, set_x_exec);
+    lv_anim_set_values(&slide, kWidth, 0);
+    lv_anim_set_duration(&slide, 600);
+    lv_anim_set_path_cb(&slide, lv_anim_path_ease_out);
+    lv_anim_start(&slide);
+
+    lv_anim_t ring;
+    lv_anim_init(&ring);
+    lv_anim_set_var(&ring, g_plan_ring);
+    lv_anim_set_exec_cb(&ring, plan_ring_exec);
+    lv_anim_set_values(&ring, 60, 220);
+    lv_anim_set_duration(&ring, 1100);
+    lv_anim_set_delay(&ring, 450);
+    lv_anim_set_repeat_count(&ring, 2);
+    lv_anim_start(&ring);
+}
 
 void create_plan() {
     PlanWidgets& p = g_plan;
@@ -173,6 +210,13 @@ void create_plan() {
     lv_obj_align(p.name, LV_ALIGN_TOP_MID, 0, 28);
     p.target = make_label(p.screen, &mad_font_32, kContentWidth, 0xFFFFFF);
     lv_obj_align(p.target, LV_ALIGN_TOP_MID, 0, 56);
+    g_plan_ring = lv_obj_create(p.screen);
+    lv_obj_remove_style_all(g_plan_ring);
+    lv_obj_set_style_radius(g_plan_ring, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(g_plan_ring, 2, 0);
+    lv_obj_set_style_border_color(g_plan_ring, verdict_color(Verdict::Go), 0);
+    lv_obj_set_style_border_opa(g_plan_ring, LV_OPA_TRANSP, 0);
+    lv_obj_set_clickable(g_plan_ring, false);
     p.target_ends = make_label(p.screen, &mad_font_14, kContentWidth, kColorMuted);
     lv_obj_align(p.target_ends, LV_ALIGN_TOP_MID, 0, 98);
 
@@ -331,6 +375,11 @@ void plan_screen_update(const Summary& summary) {
     }
     lv_label_set_text(p.name, name.c_str());
     lv_label_set_text(p.target, or_unknown(plan.target).c_str());
+    // A running plan whose target changed: it moved on.
+    if (running && !g_plan_target.empty() && !plan.target.empty() && plan.target != g_plan_target) {
+        animate_next_target();
+    }
+    g_plan_target = running ? plan.target : std::string();
 
     // Running: when the current target ends. Upcoming: when the plan starts.
     const std::string when =

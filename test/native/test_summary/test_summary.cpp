@@ -323,6 +323,16 @@ void test_lists_capped() {
     TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::Critical), as_int(summary.events[0].importance));
 }
 
+/** Titles escaped as \uXXXX (as Flask sends them) arrive as UTF-8, oe ligature included. */
+void test_escaped_titles_decoded() {
+    Summary summary;
+    parse(R"({"api": 1, "events": [{"t": "22:00", "kind": "comet", "importance": "high",)"
+          R"( "title": "\u00c9v\u00e9nement \u0153il"}]})",
+          summary);
+    TEST_ASSERT_EQUAL_UINT(1, summary.events.size());
+    TEST_ASSERT_EQUAL_STRING("\xc3\x89v\xc3\xa9nement \xc5\x93il", summary.events[0].title.c_str());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_sample_payload_is_read);
@@ -342,5 +352,6 @@ int main() {
     RUN_TEST(test_rotation_read);
     RUN_TEST(test_plan_absent_or_unknown);
     RUN_TEST(test_lists_capped);
+    RUN_TEST(test_escaped_titles_decoded);
     return UNITY_END();
 }

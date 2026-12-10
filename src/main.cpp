@@ -10,6 +10,9 @@
 #include "buttons.h"
 #include "config.h"
 #include "display.h"
+#include "event_animation.h"
+#include "event_status.h"
+#include "format.h"
 #include "http.h"
 #include "http_worker.h"
 #include "labels.h"
@@ -34,6 +37,8 @@ constexpr const char* kTag = "main";
 constexpr uint32_t kWifiTimeoutMs = 15000;
 constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
 constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
+constexpr uint32_t kAlertCheckMs = 1000;
+constexpr uint32_t kReplayMs = 20000;  // A replay of an event that is not near yet.
 
 bool g_display_ok = false;
 
@@ -49,6 +54,10 @@ uint32_t g_generation = 0;
 mad::Summary g_summary;  // The last one received; empty until then (every value "-").
 mad::ScreenDeck g_deck;
 uint32_t g_countdown_refreshed_ms = 0;
+mad::AlertTracker g_alerts;
+uint32_t g_alert_checked_ms = 0;
+mad::ShownAlert g_shown;  // The event on the animation overlay; key empty when none.
+uint32_t g_shown_since_ms = 0;
 mad::Labels g_labels;  // Last labels received (summary or /info), else empty: English.
 std::optional<mad::DisplaySettings> g_display_settings;
 int g_brightness = -1;
@@ -131,6 +140,7 @@ void apply(const mad::DeckChange& change) {
 
 // Fills every screen from a summary; the deck then picks the one to show.
 void use_summary(const mad::Summary& summary) {
+    const mad::Verdict before = g_summary.now.verdict;
     g_summary = summary;
     if (g_display_ok) {
         mad::hourly_screen_update(g_summary);
@@ -138,6 +148,98 @@ void use_summary(const mad::Summary& summary) {
     }
     g_deck.set_summary(g_summary, millis());
     show_current_screen();
+    // A change of verdict between two known values is worth a glance.
+    const mad::Verdict after = g_summary.now.verdict;
+    if (g_display_ok && before != mad::Verdict::Unknown && after != mad::Verdict::Unknown &&
+        before != after) {
+        MAD_LOGI(kTag, "verdict changed");
+        mad::now_screen_pulse_verdict();
+    }
+}
+
+// The moment under an event's animation, as the server words it.
+std::string moment_text(const mad::Event& event, const mad::EventStatus& status) {
+    if (status.phase == mad::EventPhase::Reminder) {
+        return mad::fill_placeholder(g_summary.label("in_minutes", "in {n} min"), "n",
+                                     std::to_string(status.minutes_left));
+    }
+    if (status.phase == mad::EventPhase::Happening) {
+        return g_summary.label("happening_now", "Happening now");
+    }
+    return mad::format_time(event.t, g_summary.time_format);
+}
+
+void play_event(const mad::Event& event, const mad::EventStatus& status, bool replay) {
+    const std::string moment = moment_text(event, status);
+    MAD_LOGI(kTag, "event animation: %s (%s)", event.kind.c_str(), moment.c_str());
+    mad::event_animation_play(event.kind, event.importance, event.title, moment);
+    g_shown = {mad::event_key(event), event.importance, status.phase, replay};
+    g_shown_since_ms = millis();
+}
+
+// Keeps the shown animation in step with its event: live countdown, closed once it is over.
+void update_shown_event(std::optional<int64_t> now) {
+    if (!mad::event_animation_playing()) {
+        if (!g_shown.key.empty()) {
+            MAD_LOGI(kTag, "event animation closed by a tap: %s", g_shown.key.c_str());
+            g_shown.key.clear();
+        }
+        return;
+    }
+    const mad::Event* shown = nullptr;
+    for (const mad::Event& event : g_summary.events) {
+        if (mad::event_key(event) == g_shown.key) {
+            shown = &event;
+        }
+    }
+    const mad::EventStatus status =
+        shown != nullptr ? mad::event_status(*shown, now) : mad::EventStatus();
+    const bool live =
+        status.phase == mad::EventPhase::Reminder || status.phase == mad::EventPhase::Happening;
+    // A replayed event that is not near yet closes by itself after a while.
+    const bool replay_over = g_shown.replay && !live && millis() - g_shown_since_ms >= kReplayMs;
+    if (shown == nullptr || status.phase == mad::EventPhase::Past || (!g_shown.replay && !live) ||
+        replay_over) {
+        MAD_LOGI(kTag, "event animation closed: %s (%s)", g_shown.key.c_str(),
+                 shown == nullptr ? "no longer in the summary" : "over");
+        mad::event_animation_close();
+        g_shown.key.clear();
+        return;
+    }
+    g_shown.phase = status.phase;
+    mad::event_animation_set_moment(moment_text(*shown, status));
+}
+
+// An event reaching its reminder or its start shows its animation, which stays until the event is
+// over or a tap closes it. A newly due moment replaces the one shown.
+void check_alerts() {
+    const std::optional<int64_t> now = mad::clock_now_unix();
+    update_shown_event(now);  // First: a finished event frees the screen.
+    const std::optional<mad::EventAlert> alert = g_alerts.poll(g_summary.events, now);
+    if (!alert) {
+        return;
+    }
+    const mad::Event& event = g_summary.events[alert->index];
+    if (mad::event_animation_playing() && !mad::takes_over(g_shown, event, alert->phase)) {
+        return;  // Waits for the screen to be free.
+    }
+    g_alerts.played(event, alert->phase);
+    play_event(event, mad::event_status(event, now), false);
+}
+
+// Long press on "Tonight": replays the animation of the next event (or the last one).
+void replay_next_event() {
+    const std::optional<int64_t> now = mad::clock_now_unix();
+    const mad::Event* chosen = nullptr;
+    for (const mad::Event& event : g_summary.events) {
+        chosen = &event;
+        if (mad::event_status(event, now).phase != mad::EventPhase::Past) {
+            break;
+        }
+    }
+    if (chosen != nullptr) {
+        play_event(*chosen, mad::event_status(*chosen, now), true);
+    }
 }
 
 // Touch: swipe left or tap for the next screen, swipe right for the previous one.
@@ -156,6 +258,8 @@ void on_screen_input(lv_event_t* event) {
         lv_indev_wait_release(lv_indev_active());  // No click after the swipe.
     } else if (code == LV_EVENT_SHORT_CLICKED) {
         apply(g_deck.next(millis()));
+    } else if (code == LV_EVENT_LONG_PRESSED && g_deck.current() == mad::ScreenId::Tonight) {
+        replay_next_event();
     }
 }
 
@@ -368,6 +472,10 @@ void loop() {
     poll_link();
     if (paired_and_shown()) {
         apply(g_deck.tick(millis()));
+        if (millis() - g_alert_checked_ms >= kAlertCheckMs) {
+            g_alert_checked_ms = millis();
+            check_alerts();
+        }
         if (g_deck.current() == mad::ScreenId::Tonight &&
             millis() - g_countdown_refreshed_ms >= kCountdownRefreshMs) {
             g_countdown_refreshed_ms = millis();

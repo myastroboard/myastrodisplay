@@ -1,24 +1,28 @@
 # MyAstroDisplay
 
+[![GitHub Release](https://img.shields.io/github/v/release/myastroboard/myastrodisplay)](https://github.com/myastroboard/myastrodisplay/releases)
+[![CI](https://github.com/myastroboard/myastrodisplay/actions/workflows/ci.yml/badge.svg)](https://github.com/myastroboard/myastrodisplay/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-docs.myastroboard.org-blue)](https://docs.myastroboard.org/MYASTRODISPLAY.html)
+[![Web installer](https://img.shields.io/badge/install-myastroboard.org%2Fmyastrodisplay-brightgreen)](https://myastroboard.org/myastrodisplay)
+[![Requires MyAstroBoard](https://img.shields.io/badge/MyAstroBoard-1.9.3%2B-orange)](https://github.com/myastroboard/myastroboard)
+
 A small desk screen that answers "is tonight worth it?" at a glance, and follows a running
 Plan My Night from the house. Part of the [MyAstroBoard](https://github.com/myastroboard)
-family: it needs a MyAstroBoard server with the MyAstroDisplay connector enabled (the first release that ships it is planned as 1.9.3).
+family.
 
-> **Status: M3 done, M4 next.** Tested on the board (2026-12-10): setup over USB (Wi-Fi, server
-> address) or through the Wi-Fi portal, pairing, the four screens polled from the server with
-> display settings, translations, location rotation, event animations and the plan's states. The
-> server side (M1) is done in MyAstroBoard. Releases, the web installer and updates over the air
-> work (0.2.0 installed itself over the air and was confirmed); the rollback of a failed update
-> is not tested yet.
+## What you need
 
-## Hardware
-
-[Waveshare ESP32-S3-Touch-LCD-1.54](https://www.waveshare.com/): ESP32-S3R8 (8 MB PSRAM, 16 MB flash),
-240x240 IPS ST7789 display, CST816 touch, 6-axis IMU, 3 buttons, USB-C. Powered over USB-C on a desk,
-on the home Wi-Fi.
+- A **MyAstroBoard server, 1.9.3 or later**, with the MyAstroDisplay connector enabled
+  by an administrator (*App settings*, *Connectors*), reachable from the screen's Wi-Fi.
+- A **[Waveshare ESP32-S3-Touch-LCD-1.54](https://www.waveshare.com/esp32-s3-lcd-1.54.htm)**: ESP32-S3R8 (8 MB PSRAM,
+  16 MB flash), 240x240 IPS ST7789 display, CST816 touch, 6-axis IMU, 3 buttons, USB-C. No
+  soldering, no other part.
+- A USB-C cable and a 2.4 GHz Wi-Fi network; Chrome or Edge on a computer for the first install.
 
 ## What it shows
 
+<div align="center">
 <table>
   <tr>
     <td><img src="docs/images/now.png" width="240" alt="Now: full night in Roswell, score 86 in a ring, GO, clouds 4%, Moon 22%"></td>
@@ -32,8 +36,9 @@ on the home Wi-Fi.
   </tr>
 </table>
 
-*Made-up data for Roswell, New Mexico, drawn on a computer by the firmware's own screens
-(`tools/screenshots/`, see [CONTRIBUTING.md](CONTRIBUTING.md)).*
+<sub><i>Made-up data for Roswell, New Mexico, drawn on a computer by the firmware's own screens
+(<code>tools/screenshots/</code>, see <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>).</i></sub>
+</div>
 
 | Screen | Content | When |
 |---|---|---|
@@ -120,18 +125,26 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `assets/fonts/` | Montserrat TTF files the firmware fonts are generated from | SIL OFL 1.1 |
 | `scripts/` | Developer scripts (font generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
-| `enclosure/` | Observatory-dome enclosure: STEP + 3MF per colour, and a plain variant | CC BY-SA 4.0 |
+| `enclosure/` | Observatory-dome enclosure: STEP + 3MF per colour, and a plain variant (in progress) | CC BY-SA 4.0 |
 | `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/), [privacy](docs/PRIVACY.md) | AGPL-3.0 |
 
-## Milestones
+## Roadmap
 
-1. **M0, proof of concept**: LVGL on the board, the *Now* screen from a static JSON.
-2. **M1, server**: connector, pairing, `/summary` v1 (in MyAstroBoard).
-3. **M2, firmware**: four screens, polling with ETag, captive portal, pairing.
-4. **M3, distribution**: PlatformIO CI, GitHub Releases, web installer on
-   [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay) (ESP Web Tools,
-   [ADR 0003](docs/adr/0003-setup-flow.md)), OTA with rollback.
-5. **M4, polish**: animations, dome enclosure, documentation, announcement.
+- [x] **M0, proof of concept**: LVGL on the board, the *Now* screen from a static JSON.
+- [x] **M1, server**: connector, pairing, `/summary` v1 (in MyAstroBoard 1.9.3).
+- [x] **M2, firmware**: four screens, polling with ETag, captive portal, pairing.
+- [x] **M3, distribution**: PlatformIO CI, GitHub Releases, web installer on
+  [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay) (ESP Web Tools,
+  [ADR 0003](docs/adr/0003-setup-flow.md)), updates over the air with rollback.
+- [ ] **M4, polish**
+  - [x] Event animations
+  - [x] User guide in [MyAstroBoard's documentation](https://docs.myastroboard.org/MYASTRODISPLAY.html)
+  - [ ] Observatory-dome enclosure ([`enclosure/`](enclosure/))
+  - [ ] Announcement
+
+Known gaps: the rollback of a failed update is in place but has not been seen working yet, and a
+server behind Cloudflare Access cannot be reached (the screen has no way to send a service token).
+Ideas and bugs: [issues](https://github.com/myastroboard/myastrodisplay/issues).
 
 ## Licence
 

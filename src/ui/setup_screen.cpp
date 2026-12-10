@@ -70,6 +70,8 @@ void create_portal_screen() {
     g_portal_ssid = make_label(g_portal, &mad_font_14, lv_color_hex(0xC8D2DC));
     lv_obj_align(g_portal_ssid, LV_ALIGN_TOP_MID, 0, 26 + kQrSize + 6);
     g_portal_password = make_label(g_portal, &mad_font_20, lv_color_white());
+    lv_label_set_long_mode(g_portal_password, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_height(g_portal_password, lv_font_get_line_height(&mad_font_20));
     lv_obj_align(g_portal_password, LV_ALIGN_TOP_MID, 0, 26 + kQrSize + 24);
     // One line, under the password: longer texts end in "...".
     g_portal_status = make_label(g_portal, &mad_font_14, lv_color_hex(0x9FB3C8));
@@ -132,8 +134,9 @@ void setup_screen_show_portal(const char* title, const std::string& ssid,
         lv_qrcode_update(g_qr, payload.data(), static_cast<uint32_t>(payload.size()));
     }
     lv_label_set_text(g_portal_ssid, ssid.c_str());
-    lv_label_set_text_fmt(g_portal_password, "Password: %s", password.c_str());
-    lv_label_set_text(g_portal_status, status != nullptr ? status : "Scan with your phone");
+    lv_label_set_text(g_portal_password, password.c_str());
+    lv_label_set_text(g_portal_status,
+                      status != nullptr ? status : "Scan, or join with this password");
     lv_obj_set_style_text_color(g_portal_status,
                                 lv_color_hex(status != nullptr ? 0xF0A030 : 0x9FB3C8), 0);
     show(g_portal);

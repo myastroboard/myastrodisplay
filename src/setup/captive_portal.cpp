@@ -146,6 +146,8 @@ void portal_start(PortalProgress progress_cb) {
     g_form.ssid = stored.wifi_ssid;
     g_form.server_url = stored.server_url;
 
+    // On the screen at once: the scan below takes a few seconds.
+    progress("Searching for networks...");
     WiFi.mode(WIFI_AP_STA);
     scan_networks();  // Before the access point: a scan then does not disturb a joined phone.
     WiFi.softAPConfig(kPortalIp, kPortalIp, IPAddress(255, 255, 255, 0));

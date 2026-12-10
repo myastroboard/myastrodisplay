@@ -82,6 +82,11 @@ void settings_save_wifi(const std::string& ssid, const std::string& password) {
 }
 
 void settings_save_server(const std::string& base_url) {
+    // A device token belongs to the server that issued it: never sent to another one.
+    if (read(kServerUrl) != base_url && g_prefs.isKey(kToken)) {
+        g_prefs.remove(kToken);
+        MAD_LOGI(kTag, "new server: pairing again");
+    }
     write(kServerUrl, base_url);
 }
 

@@ -1,0 +1,6 @@
+# Build the enclosure files: python src/export.py (from enclosure/, Python 3.12).
+# Versions the committed deliverables were checked with on 2026-12-11.
+manifold3d==4.0.0
+numpy==2.5.5
+matplotlib==3.11.2
+cadquery==2.8.0

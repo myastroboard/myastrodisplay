@@ -8,12 +8,15 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
-- None.
+- A 3D-printed enclosure, the "lunar pebble": multicolor 3MF, STL, STEP and assembly steps in
+  [enclosure/](enclosure/README.md).
 
 ### Fixes
 
 - Changing the MyAstroBoard address (portal or installer page) now forgets the old pairing at
   once, so the old server's device token is never sent to the new one.
+- The screen now finds its Wi-Fi network again by itself after losing it, instead of staying on
+  the setup portal's QR code until restarted ([ADR 0003](docs/adr/0003-setup-flow.md)).
 
 ### Breaking changes
 

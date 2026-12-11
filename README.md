@@ -19,6 +19,7 @@ family.
   16 MB flash), 240x240 IPS ST7789 display, CST816 touch, 6-axis IMU, 3 buttons, USB-C. No
   soldering, no other part.
 - A USB-C cable and a 2.4 GHz Wi-Fi network; Chrome or Edge on a computer for the first install.
+- Optional: a 3D-printed enclosure, see below.
 
 ## What it shows
 
@@ -99,6 +100,16 @@ The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OF
 
 Setup, checks and how dependencies are updated: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Enclosure
+
+<p align="center">
+  <img src="enclosure/docs/hero.png" width="640" alt="MyAstroDisplay in its 3D-printed lunar pebble enclosure, with an astronaut sitting on top">
+</p>
+
+A 3D-printed "lunar pebble" holds the module in its own case, without screws or glue: printed push
+buttons on top, the whole touch screen free, the USB-C cable out underneath. Multicolor 3MF,
+single-color STL, STEP and assembly steps: [enclosure/](enclosure/README.md).
+
 ## Buttons
 
 | Button | Short press | Long press |
@@ -125,7 +136,7 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `assets/fonts/` | Montserrat TTF files the firmware fonts are generated from | SIL OFL 1.1 |
 | `scripts/` | Developer scripts (font generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
-| `enclosure/` | Observatory-dome enclosure: STEP + 3MF per colour, and a plain variant (in progress) | CC BY-SA 4.0 |
+| `enclosure/` | 3D-printed "lunar pebble" enclosure: multicolor 3MF, STL (plain variant included), STEP, parametric Python source | CC BY-SA 4.0 |
 | `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/), [privacy](docs/PRIVACY.md) | AGPL-3.0 |
 
 ## Roadmap
@@ -139,7 +150,7 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 - [ ] **M4, polish**
   - [x] Event animations
   - [x] User guide in [MyAstroBoard's documentation](https://docs.myastroboard.org/MYASTRODISPLAY.html)
-  - [ ] Observatory-dome enclosure ([`enclosure/`](enclosure/))
+  - [x] 3D-printed enclosure ([`enclosure/`](enclosure/README.md))
   - [ ] Announcement
 
 Known gaps: the rollback of a failed update is in place but has not been seen working yet, and a

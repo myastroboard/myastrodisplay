@@ -33,6 +33,7 @@
 #include "touch.h"
 #include "wall_clock.h"
 #include "wifi_link.h"
+#include "wifi_retry.h"
 
 namespace {
 
@@ -54,6 +55,7 @@ uint32_t g_offline_since_ms = 0;  // 0 while connected.
 const char* g_portal_title = "Wi-Fi setup";
 bool g_portal_manual = false;   // Opened by hand while everything worked: stays until used.
 uint32_t g_portal_used_ms = 0;  // Last time a phone was on the portal (or it opened).
+mad::WifiRetry g_wifi_retry;
 
 // The server conversation, active once an address is stored.
 mad::ServerLink g_link;
@@ -473,6 +475,18 @@ void update_portal() {
     show_link_state();
 }
 
+// Asks the stored network again while it is lost, portal open or not: the core's auto-reconnect
+// can give up, and the portal closes only once the network answers.
+void keep_wifi() {
+    if (!g_wifi_retry.due(mad::wifi_connected(), mad::portal_has_client(), millis())) {
+        return;
+    }
+    const mad::StoredSettings stored = mad::settings_load();
+    if (!stored.wifi_ssid.empty()) {
+        mad::wifi_reconnect(stored.wifi_ssid, stored.wifi_password);
+    }
+}
+
 // PLUS held: opens the portal to change the Wi-Fi or the server; held again, closes it.
 void toggle_portal() {
     if (!mad::portal_active()) {
@@ -636,6 +650,7 @@ void loop() {
             start_link();
         }
     }
+    keep_wifi();
     update_portal();
     poll_link();
     mad::ota_check_rollback(millis());

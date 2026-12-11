@@ -14,6 +14,20 @@ namespace {
 
 constexpr const char* kTag = "wifi";
 std::string g_hostname;
+uint8_t g_last_reason = 0;  // The last disconnect reason logged: a retry loop logs it once.
+
+void on_disconnected(arduino_event_id_t, arduino_event_info_t info) {
+    const uint8_t reason = info.wifi_sta_disconnected.reason;
+    if (reason != g_last_reason) {
+        g_last_reason = reason;
+        MAD_LOGW(kTag, "disconnected, reason %u (%s)", static_cast<unsigned>(reason),
+                 WiFi.STA.disconnectReasonName(static_cast<wifi_err_reason_t>(reason)));
+    }
+}
+
+void on_got_ip(arduino_event_id_t, arduino_event_info_t) {
+    g_last_reason = 0;
+}
 
 }  // namespace
 
@@ -34,6 +48,8 @@ void wifi_begin() {
     WiFi.setHostname(wifi_device_name().c_str());
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
+    WiFi.onEvent(on_disconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent(on_got_ip, ARDUINO_EVENT_WIFI_STA_GOT_IP);
     MAD_LOGI(kTag, "hostname %s", wifi_device_name().c_str());
 }
 
@@ -55,6 +71,12 @@ bool wifi_connect(const std::string& ssid, const std::string& password, uint32_t
 
 bool wifi_connected() {
     return WiFi.status() == WL_CONNECTED;
+}
+
+void wifi_reconnect(const std::string& ssid, const std::string& password) {
+    MAD_LOGI(kTag, "asking the network again");
+    WiFi.disconnect();
+    WiFi.begin(ssid.c_str(), password.c_str());
 }
 
 std::vector<WifiNetwork> wifi_scan() {

@@ -123,7 +123,10 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
     }
 
     response.status = code;
-    response.body = http.getString().c_str();
+    // A 304 has no body: reading one finds the socket closed (HTTPClient then logs an error).
+    if (code != 304 && code != 204) {
+        response.body = http.getString().c_str();
+    }
     response.etag = http.header("ETag").c_str();
     response.retry_after_s = parse_retry_after(http.header("Retry-After"));
     response.date = http.header("Date").c_str();

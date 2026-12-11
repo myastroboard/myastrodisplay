@@ -12,7 +12,10 @@ namespace {
 
 constexpr const char* kTag = "http_worker";
 constexpr uint32_t kStackBytes = 12 * 1024;  // TLS handshakes need room.
-constexpr UBaseType_t kPriority = 1;
+// The idle task's own: HTTPClient busy-waits on a stalled chunked answer (Stream::timedRead, up
+// to the 10 s read timeout, no yield). Above idle, IDLE0 then misses the 5 s task watchdog and the
+// chip restarts; at the same priority, time slicing lets it run every other tick.
+constexpr UBaseType_t kPriority = tskIDLE_PRIORITY;
 constexpr BaseType_t kCore = 0;  // With the Wi-Fi stack; loop() and LVGL run on core 1.
 
 struct Job {

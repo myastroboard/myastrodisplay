@@ -82,4 +82,20 @@ const char* sky_phase_fallback(SkyPhase phase) {
     return "";
 }
 
+SkyPhase phase_of_sun_altitude(float degrees) {
+    if (degrees >= 0.0f) {
+        return SkyPhase::Day;
+    }
+    if (degrees >= -6.0f) {
+        return SkyPhase::Civil;
+    }
+    if (degrees >= -12.0f) {
+        return SkyPhase::Nautical;
+    }
+    if (degrees >= -18.0f) {
+        return SkyPhase::Astro;
+    }
+    return SkyPhase::Night;
+}
+
 }  // namespace mad

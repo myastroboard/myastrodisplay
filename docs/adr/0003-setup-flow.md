@@ -45,8 +45,10 @@ How the portal works (M2):
   and the MyAstroBoard address, checked like the USB setup does (`GET /info`, same error codes as
   [setup-protocol.md](../setup-protocol.md)). Texts are built-in English: no server answers yet.
 - It closes once Wi-Fi and the server both work: after a good form, or when the stored network
-  comes back with no phone on the portal. A portal opened by hand stays until used, or 10 minutes
-  without a phone. Port 80 and the DNS answers exist only while it is open.
+  comes back with no phone on the portal. While the network is lost, portal open or not, the
+  firmware asks it again every 30 s (the core's auto-reconnect gives up after some disconnect
+  reasons), except while a phone is on the portal: an attempt takes the radio off its channel.
+  A portal opened by hand stays until used, or 10 minutes without a phone. Port 80 and the DNS answers exist only while it is open.
 
 ## Consequences
 

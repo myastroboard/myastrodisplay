@@ -12,7 +12,22 @@
   "night": {
     "sunset": "16:55", "civil_dusk": "17:21", "nautical_dusk": "17:51", "astro_dusk": "18:21",
     "astro_dawn": "05:43", "nautical_dawn": "06:13", "civil_dawn": "06:43", "sunrise": "07:09",
-    "moon": {"phase_pct": 22, "rise": "03:58", "set": "14:31"}
+    "moon": {"phase_pct": 22, "rise": "10:52", "set": "21:58"}
+  },
+  "sky_track": {
+    "start": "2026-12-13T12:00:00-07:00", "start_at": 1797188400, "step_min": 30,
+    "sun": [
+      33, 33, 31, 29, 26, 22, 18, 13, 8, 3, -2, -8, -14, -20, -26, -32,
+      -38, -45, -51, -57, -63, -69, -75, -79, -80, -77, -72, -66, -60, -54, -48, -42,
+      -35, -29, -23, -17, -11, -5, 0, 6, 11, 16, 20, 24, 27, 30, 32, 33,
+      33
+    ],
+    "moon": [
+      17, 22, 27, 30, 34, 36, 38, 39, 39, 38, 36, 33, 30, 26, 21, 16,
+      11, 6, 0, -6, -12, -17, -23, -29, -35, -41, -47, -53, -58, -63, -67, -70,
+      -71, -70, -67, -63, -58, -52, -47, -41, -35, -29, -22, -16, -10, -4, 2, 7,
+      13
+    ]
   },
   "hourly": [
     {"t": "18:00", "score": 58, "night": false},
@@ -76,6 +91,9 @@
     "sky_civil": "Civil twilight",
     "sky_nautical": "Nautical twilight",
     "sky_astro": "Astronomical twilight",
-    "sky_night": "Full night"
+    "sky_night": "Full night",
+    "sun_moon": "Sun and Moon",
+    "rise": "Rise",
+    "set": "Set"
   }
 }

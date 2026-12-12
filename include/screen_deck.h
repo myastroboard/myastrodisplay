@@ -1,9 +1,10 @@
 // MyAstroDisplay - which screen is shown, and which location the "Now" screen shows.
 //
-// Screens, in order: Now, Hour by hour, Tonight (only with events), Plan (only with a plan,
-// upcoming or in progress): a screen with nothing to show does not exist. The default screen is
-// Plan while a plan runs, else Now; the screen goes back to it after a minute without a touch or
-// a button. In rotation mode the "Now" screen steps through the locations every 10 s.
+// Screens, in order: Now, Hour by hour, Sun and Moon (only with the server's sky track), Tonight
+// (only with events), Plan (only with a plan, upcoming or in progress): a screen with nothing to
+// show does not exist. The default screen is Plan while a plan runs, else Now; the screen goes
+// back to it after a minute without a touch or a button. In rotation mode the "Now" screen steps
+// through the locations every 10 s.
 // Hardware-free, so it runs in host tests.
 #pragma once
 
@@ -15,7 +16,7 @@
 
 namespace mad {
 
-enum class ScreenId { Now, Hourly, Tonight, Plan };
+enum class ScreenId { Now, Hourly, Sky, Tonight, Plan };
 
 // The screens the summary has something for, in order.
 std::vector<ScreenId> available_screens(const Summary& summary);

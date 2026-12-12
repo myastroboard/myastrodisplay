@@ -26,6 +26,9 @@ bool wifi_connect(const std::string& ssid, const std::string& password, uint32_t
 
 bool wifi_connected();
 
+// Asks the network again without waiting (WifiRetry says when); wifi_connected() tells the outcome.
+void wifi_reconnect(const std::string& ssid, const std::string& password);
+
 // Visible networks, strongest first, one entry per SSID, hidden ones left out.
 std::vector<WifiNetwork> wifi_scan();
 

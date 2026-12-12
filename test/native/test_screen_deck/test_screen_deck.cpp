@@ -55,6 +55,19 @@ void test_available_screens() {
     TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Now), as_int(screens[0]));
 }
 
+/** Sun and Moon exists only with the server's sky track, between Hour by hour and Tonight. */
+void test_sky_screen_needs_a_track() {
+    Summary summary = with(true, true, std::nullopt);
+    TEST_ASSERT_EQUAL_UINT(3, mad::available_screens(summary).size());
+
+    summary.sky_track = mad::SkyTrack{};
+    const auto screens = mad::available_screens(summary);
+    TEST_ASSERT_EQUAL_UINT(4, screens.size());
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Hourly), as_int(screens[1]));
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Sky), as_int(screens[2]));
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Tonight), as_int(screens[3]));
+}
+
 /** Plan is the default while it runs; an upcoming plan leaves Now as the default. */
 void test_default_screen() {
     TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Now),
@@ -141,6 +154,7 @@ void test_location_rotation() {
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_available_screens);
+    RUN_TEST(test_sky_screen_needs_a_track);
     RUN_TEST(test_default_screen);
     RUN_TEST(test_navigation_wraps);
     RUN_TEST(test_idle_returns_to_default);

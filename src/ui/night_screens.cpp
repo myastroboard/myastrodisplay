@@ -105,6 +105,8 @@ constexpr std::size_t kEventRows = 4;
 constexpr int32_t kRowTop = 34;
 constexpr int32_t kRowHeight = 50;
 constexpr int32_t kDotSize = 10;
+constexpr int32_t kStatusGap = 8;        // Between the time and the status.
+constexpr int32_t kStatusMinWidth = 60;  // Even next to a long time.
 
 struct EventRow {
     lv_obj_t* dot = nullptr;
@@ -135,12 +137,14 @@ void create_tonight() {
         lv_obj_set_pos(row.dot, kMargin + 2, y + 8);
 
         row.time = make_label(t.screen, &mad_font_20, 90, kColorText);
-        lv_obj_set_style_text_align(row.time, LV_TEXT_ALIGN_LEFT, 0);
+        lv_obj_set_width(row.time, LV_SIZE_CONTENT);  // The status takes the rest of the line.
         lv_obj_set_pos(row.time, kMargin + 20, y);
 
-        row.status = make_label(t.screen, &mad_font_14, 110, kColorWarning);
+        // Width and position follow the time, once known; a status still too long scrolls.
+        row.status = make_label(t.screen, &mad_font_14, kStatusMinWidth, kColorWarning);
         lv_obj_set_style_text_align(row.status, LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_pos(row.status, kWidth - kMargin - 110, y + 4);
+        lv_label_set_long_mode(row.status, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+        lv_obj_set_y(row.status, y + 4);
 
         row.title = make_label(t.screen, &mad_font_14, kContentWidth - 20, kColorText);
         lv_obj_set_style_text_align(row.title, LV_TEXT_ALIGN_LEFT, 0);
@@ -340,6 +344,13 @@ void tonight_screen_update(const Summary& summary, std::optional<int64_t> now_un
         } else if (status.phase == EventPhase::Happening) {
             state = summary.label("happening_now", "Happening now");
         }
+        // "22:30" leaves more room than "10:30 PM": the status gets all of it.
+        lv_obj_update_layout(row.time);
+        const int32_t time_end = lv_obj_get_x(row.time) + lv_obj_get_width(row.time);
+        const int32_t status_width =
+            std::max(kStatusMinWidth, kWidth - kMargin - kStatusGap - time_end);
+        lv_obj_set_width(row.status, status_width);
+        lv_obj_set_x(row.status, kWidth - kMargin - status_width);
         lv_label_set_text(row.status, state.c_str());
 
         const lv_opa_t opa = status.phase == EventPhase::Past ? LV_OPA_40 : LV_OPA_COVER;

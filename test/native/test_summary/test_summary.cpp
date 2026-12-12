@@ -341,8 +341,50 @@ void test_escaped_titles_decoded() {
     TEST_ASSERT_EQUAL_STRING("\xc3\x89v\xc3\xa9nement \xc5\x93il", summary.events[0].title.c_str());
 }
 
+/** The Sun and Moon altitudes are read with their timing; a null sample stays unknown. */
+void test_sky_track_read() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(
+        as_int(ParseError::None),
+        as_int(parse(R"({"api": 1, "sky_track": {"start": "2026-12-12T12:00:00+01:00",)"
+                     R"( "step_min": 30, "sun": [18, 17.6, -5], "moon": [null, -12, 95]}})",
+                     summary)));
+    TEST_ASSERT_TRUE(summary.sky_track.has_value());
+    const mad::SkyTrack& track = *summary.sky_track;
+    TEST_ASSERT_EQUAL_INT64(1797073200, track.start_at);
+    TEST_ASSERT_EQUAL_INT(30, track.step_min);
+    TEST_ASSERT_EQUAL_UINT(3, track.sun.size());
+    TEST_ASSERT_EQUAL_INT(18, *track.sun[0]);
+    TEST_ASSERT_EQUAL_INT(18, *track.sun[1]);  // Rounded to whole degrees.
+    TEST_ASSERT_EQUAL_INT(-5, *track.sun[2]);
+    TEST_ASSERT_FALSE(track.moon[0].has_value());
+    TEST_ASSERT_EQUAL_INT(-12, *track.moon[1]);
+    TEST_ASSERT_FALSE(track.moon[2].has_value());  // Out of range: not an altitude.
+}
+
+/** Without a usable sky_track (older server, data not ready, bad timing), there is none. */
+void test_sky_track_absent_or_invalid() {
+    const char* bodies[] = {
+        R"({"api": 1})",
+        R"({"api": 1, "sky_track": null})",
+        R"({"api": 1, "sky_track": {"step_min": 30, "sun": [1, 2]}})",
+        R"({"api": 1, "sky_track": {"start": "nope", "step_min": 30, "sun": [1, 2]}})",
+        R"({"api": 1, "sky_track": {"start": "2026-12-12T12:00:00Z", "step_min": 0,)"
+        R"( "sun": [1, 2]}})",
+        R"({"api": 1, "sky_track": {"start": "2026-12-12T12:00:00Z", "step_min": 30,)"
+        R"( "sun": [1]}})",
+    };
+    for (const char* body : bodies) {
+        Summary summary;
+        TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(body, summary)));
+        TEST_ASSERT_FALSE_MESSAGE(summary.sky_track.has_value(), body);
+    }
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(test_sky_track_read);
+    RUN_TEST(test_sky_track_absent_or_invalid);
     RUN_TEST(test_sample_payload_is_read);
     RUN_TEST(test_null_values_stay_unknown);
     RUN_TEST(test_zero_is_kept);

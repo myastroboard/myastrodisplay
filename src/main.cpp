@@ -29,10 +29,12 @@
 #include "server_url.h"
 #include "settings_store.h"
 #include "setup_screen.h"
+#include "sky_screen.h"
 #include "summary.h"
 #include "touch.h"
 #include "wall_clock.h"
 #include "wifi_link.h"
+#include "wifi_retry.h"
 
 namespace {
 
@@ -41,7 +43,7 @@ constexpr uint32_t kWifiTimeoutMs = 15000;
 // The start screen, with the firmware version, stays at least this long.
 constexpr uint32_t kBootScreenMs = 2000;
 constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
-constexpr uint32_t kCountdownRefreshMs = 15000;  // Event countdowns are in whole minutes.
+constexpr uint32_t kCountdownRefreshMs = 15000;  // Countdowns (whole minutes), the sky's present.
 constexpr uint32_t kAlertCheckMs = 1000;
 constexpr uint32_t kReplayMs = 20000;  // A replay of an event that is not near yet.
 // Wi-Fi lost for this long opens the portal (a router restarting takes a minute or two).
@@ -54,6 +56,8 @@ uint32_t g_offline_since_ms = 0;  // 0 while connected.
 const char* g_portal_title = "Wi-Fi setup";
 bool g_portal_manual = false;   // Opened by hand while everything worked: stays until used.
 uint32_t g_portal_used_ms = 0;  // Last time a phone was on the portal (or it opened).
+mad::WifiRetry g_wifi_retry;
+bool g_wifi_was_connected = false;
 
 // The server conversation, active once an address is stored.
 mad::ServerLink g_link;
@@ -142,6 +146,10 @@ void show_current_screen() {
             break;
         case mad::ScreenId::Hourly:
             mad::hourly_screen_show();
+            break;
+        case mad::ScreenId::Sky:
+            mad::sky_screen_update(g_summary, mad::clock_now_unix());
+            mad::sky_screen_show();
             break;
         case mad::ScreenId::Tonight:
             mad::tonight_screen_update(g_summary, mad::clock_now_unix());
@@ -473,6 +481,23 @@ void update_portal() {
     show_link_state();
 }
 
+// Asks the stored network again while it is lost, portal open or not: the core's auto-reconnect
+// can give up, and the portal closes only once the network answers.
+void keep_wifi() {
+    const bool connected = mad::wifi_connected();
+    if (connected && !g_wifi_was_connected && !g_link_active) {
+        start_link();  // Wi-Fi missing at boot: the server link starts now, so the portal closes.
+    }
+    g_wifi_was_connected = connected;
+    if (!g_wifi_retry.due(connected, mad::portal_has_client(), millis())) {
+        return;
+    }
+    const mad::StoredSettings stored = mad::settings_load();
+    if (!stored.wifi_ssid.empty()) {
+        mad::wifi_reconnect(stored.wifi_ssid, stored.wifi_password);
+    }
+}
+
 // PLUS held: opens the portal to change the Wi-Fi or the server; held again, closes it.
 void toggle_portal() {
     if (!mad::portal_active()) {
@@ -595,6 +620,7 @@ void setup() {
         mad::setup_screen_create();
         lv_obj_add_event_cb(mad::now_screen_create(), on_screen_input, LV_EVENT_ALL, nullptr);
         mad::night_screens_create(on_screen_input);
+        mad::sky_screen_create(on_screen_input);
         mad::setup_screen_show(stored.wifi_ssid.empty() ? mad::SetupStage::NeedWifi
                                                         : mad::SetupStage::ConnectingWifi);
         render_now();  // Draw the first frame before lighting the panel.
@@ -636,6 +662,7 @@ void loop() {
             start_link();
         }
     }
+    keep_wifi();
     update_portal();
     poll_link();
     mad::ota_check_rollback(millis());
@@ -646,10 +673,13 @@ void loop() {
             g_alert_checked_ms = millis();
             check_alerts();
         }
-        if (g_deck.current() == mad::ScreenId::Tonight &&
-            millis() - g_countdown_refreshed_ms >= kCountdownRefreshMs) {
+        if (millis() - g_countdown_refreshed_ms >= kCountdownRefreshMs) {
             g_countdown_refreshed_ms = millis();
-            mad::tonight_screen_update(g_summary, mad::clock_now_unix());
+            if (g_deck.current() == mad::ScreenId::Tonight) {
+                mad::tonight_screen_update(g_summary, mad::clock_now_unix());
+            } else if (g_deck.current() == mad::ScreenId::Sky) {
+                mad::sky_screen_update(g_summary, mad::clock_now_unix());  // The present moves.
+            }
         }
     }
     if (millis() - g_brightness_checked_ms >= kBrightnessCheckMs) {

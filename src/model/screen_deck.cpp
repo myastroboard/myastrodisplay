@@ -17,6 +17,9 @@ std::vector<ScreenId> available_screens(const Summary& summary) {
     if (!summary.hourly.empty()) {
         screens.push_back(ScreenId::Hourly);
     }
+    if (summary.sky_track) {
+        screens.push_back(ScreenId::Sky);
+    }
     if (!summary.events.empty()) {
         screens.push_back(ScreenId::Tonight);
     }

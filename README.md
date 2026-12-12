@@ -28,11 +28,14 @@ family.
   <tr>
     <td><img src="docs/images/now.png" width="240" alt="Now: full night in Roswell, score 86 in a ring, GO, clouds 4%, Moon 22%"></td>
     <td><img src="docs/images/hourly.png" width="240" alt="Hour by hour: tonight 84, best window 21:00-04:30, twelve coloured bars"></td>
-    <td><img src="docs/images/tonight.png" width="240" alt="Tonight's events: ISS pass in 12 min, Geminids peak, Moon and Jupiter"></td>
+    <td><img src="docs/images/sky.png" width="240" alt="Sun and Moon: full night 18:21-05:43, the Sun and Moon altitude curves from noon to noon, Moon rise 10:52 and set 21:58"></td>
   </tr>
   <tr>
+    <td><img src="docs/images/tonight.png" width="240" alt="Tonight's events: ISS pass in 12 min, Geminids peak, Moon and Jupiter"></td>
     <td><img src="docs/images/plan.png" width="240" alt="Plan running: M 42 until 23:10, 2/5 targets, next NGC 2264"></td>
     <td><img src="docs/images/event_iss.png" width="240" alt="Event animation: the ISS crossing the sky, in 12 min"></td>
+  </tr>
+  <tr>
     <td><img src="docs/images/event_moon.png" width="240" alt="Event animation: the crescent Moon beside Jupiter, at 02:10"></td>
   </tr>
 </table>
@@ -45,6 +48,7 @@ family.
 |---|---|---|
 | Now | Where the Sun is (day, civil / nautical / astronomical twilight, full night), the score in a ring that fills to it, GO / MAYBE / NO-GO as the background colour, clouds, Moon; behind them a sky with as many stars as the transparency allows and clouds drifting as the cover says; in rotation mode, each location for 10 s | Always, default |
 | Hour by hour | 12 bars from 18:00, coloured by verdict, a mark under each (night or day); tonight's score and best window | Always |
+| Sun and Moon | The 24 h from noon to noon, night in the middle: the sky coloured by the Sun's phase, the Sun's and the Moon's altitude curves across the horizon, a line at the present with both where they are now; full night (astronomical dusk to dawn) above, the Moon's next rise and set below | When the server sends the Sun and Moon track |
 | Tonight | Tonight's events, by time, 4 lines at most, with a countdown during the reminder | When there is at least one |
 | Plan | Current target, progress, next target, end; or the start of an upcoming plan | While a plan is upcoming or running (the default while it runs) |
 

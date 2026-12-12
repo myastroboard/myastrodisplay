@@ -42,6 +42,39 @@ constexpr std::size_t kMaxEvents = 6;
 
 Verdict parse_verdict(JsonVariantConst value);
 
+std::vector<std::optional<int>> parse_altitudes(JsonVariantConst list) {
+    std::vector<std::optional<int>> samples;
+    for (JsonVariantConst value : list.as<JsonArrayConst>()) {
+        if (samples.size() == kMaxTrackSamples) {
+            break;
+        }
+        const std::optional<int> degrees = opt_int(value);
+        samples.push_back(degrees && *degrees >= -90 && *degrees <= 90 ? degrees : std::nullopt);
+    }
+    return samples;
+}
+
+// Empty when the block is missing (older server, data not ready) or unusable.
+std::optional<SkyTrack> parse_sky_track(JsonObjectConst block) {
+    if (block.isNull()) {
+        return std::nullopt;
+    }
+    SkyTrack track;
+    const std::optional<int64_t> start = parse_iso_datetime(str(block["start"]));
+    const std::optional<int> step = opt_int(block["step_min"]);
+    if (!start || !step || *step <= 0 || *step > 180) {
+        return std::nullopt;
+    }
+    track.start_at = *start;
+    track.step_min = *step;
+    track.sun = parse_altitudes(block["sun"]);
+    track.moon = parse_altitudes(block["moon"]);
+    if (track.sun.size() < 2) {
+        return std::nullopt;
+    }
+    return track;
+}
+
 Location parse_location(JsonObjectConst block) {
     Location location;
     location.id = str(block["id"]);
@@ -249,6 +282,7 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
         parsed.events.push_back(std::move(event));
     }
     parsed.plan = parse_plan(root["plan"]);
+    parsed.sky_track = parse_sky_track(root["sky_track"]);
 
     parsed.display = parse_display(root["display"]);
 

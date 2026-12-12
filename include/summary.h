@@ -13,6 +13,7 @@
 
 #include "display_settings.h"
 #include "labels.h"
+#include "sky_track.h"
 
 namespace mad {
 
@@ -107,6 +108,8 @@ struct Summary {
     TonightConditions tonight;
     Night night;
     std::optional<int> moon_phase_pct;
+    // Sun and Moon altitudes, top-level location only; empty from an older server.
+    std::optional<SkyTrack> sky_track;
     std::vector<HourlyBar> hourly;
     std::vector<RotationEntry> rotation;  // Empty unless the screen rotates between locations.
     std::vector<Event> events;            // Soonest first.

@@ -18,6 +18,10 @@ enum class SkyPhase { Unknown, Day, Civil, Nautical, Astro, Night };
 // gets that low: polar summer); without any time, or without the clock, the phase is unknown.
 SkyPhase sky_phase(const Night& night, std::optional<int> local_minutes);
 
+// Where the Sun is at that altitude (degrees): Day above the horizon, then the three twilights
+// (down to -6, -12 and -18), then Night.
+SkyPhase phase_of_sun_altitude(float degrees);
+
 // The labels key of a phase ("sky_day"...), and its built-in English text.
 const char* sky_phase_label_key(SkyPhase phase);
 const char* sky_phase_fallback(SkyPhase phase);

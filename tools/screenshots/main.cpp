@@ -19,6 +19,7 @@
 #include "format.h"
 #include "night_screens.h"
 #include "now_screen.h"
+#include "sky_screen.h"
 #include "summary.h"
 #include "wall_clock.h"
 
@@ -133,6 +134,7 @@ int main() {
 
     mad::now_screen_create();
     mad::night_screens_create(ignore_input);
+    mad::sky_screen_create(ignore_input);
     mad::hourly_screen_update(summary);
     mad::plan_screen_update(summary);
     mad::tonight_screen_update(summary, kNowUnix);
@@ -146,6 +148,11 @@ int main() {
     mad::hourly_screen_show();
     run(1000);
     ok &= save("hourly");
+
+    mad::sky_screen_update(summary, kNowUnix);
+    mad::sky_screen_show();
+    run(1000);
+    ok &= save("sky");
 
     mad::tonight_screen_show();
     run(1000);

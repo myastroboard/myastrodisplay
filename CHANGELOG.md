@@ -19,6 +19,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the setup portal's QR code until restarted ([ADR 0003](docs/adr/0003-setup-flow.md)).
 - The screen no longer restarts when the server stalls in the middle of an answer (a task
   watchdog reset, seen through an HTTPS proxy).
+- Long texts are no longer cut: an event's status ("Happening now") uses the room the time
+  leaves, and the title of the *Now* screen scrolls (a "disabled on this server" message).
 
 ### Breaking changes
 

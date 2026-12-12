@@ -328,6 +328,8 @@ lv_obj_t* now_screen_create() {
 
     w.title = make_label(screen, &mad_font_14, full_width, 0xFFFFFF);
     lv_obj_set_style_text_opa(w.title, LV_OPA_80, 0);
+    // A problem ("MyAstroDisplay is disabled on this server") is read in full, not cut.
+    lv_label_set_long_mode(w.title, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
     lv_obj_align(w.title, LV_ALIGN_TOP_MID, 0, 8);
 
     w.location = make_label(screen, &mad_font_20, full_width, 0xFFFFFF);

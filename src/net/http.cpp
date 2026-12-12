@@ -5,6 +5,7 @@
 #include <NetworkClient.h>
 #include <NetworkClientSecure.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <memory>
 #include <mutex>
@@ -18,6 +19,8 @@ namespace {
 constexpr const char* kTag = "http";
 constexpr uint16_t kTimeoutMs = 10000;
 constexpr int32_t kConnectTimeoutMs = 8000;
+constexpr uint32_t kBodyPauseMs = 5;               // Between two looks at a silent socket.
+constexpr std::size_t kMaxBodyBytes = 256 * 1024;  // A summary is a few kB.
 
 // Set from loop(), read by the HTTP task (http_worker.h): copied under the lock.
 std::mutex g_settings_lock;
@@ -38,6 +41,49 @@ std::optional<int> parse_retry_after(const String& value) {
         return std::nullopt;
     }
     return static_cast<int>(seconds);
+}
+
+// Reads the body here, not with HTTPClient: its loops wait for data by spinning
+// (Stream::timedRead, up to the read timeout, no yield), so a server stalling in the middle of an
+// answer starved the idle task on core 0 until the task watchdog restarted the chip. This loop
+// sleeps while nothing arrives. The request is HTTP/1.0, so no chunks: the body ends at its
+// Content-Length, or when the server closes. False when it stalls, is cut short or is too big.
+bool read_body(HTTPClient& http, std::string& body) {
+    NetworkClient* stream = http.getStreamPtr();
+    if (stream == nullptr) {
+        return false;
+    }
+    int remaining = http.getSize();  // -1: until the server closes.
+    uint8_t buffer[512];
+    uint32_t last_data_ms = millis();
+    while (remaining != 0) {
+        const int available = stream->available();
+        if (available > 0) {
+            std::size_t want = std::min<std::size_t>(available, sizeof(buffer));
+            if (remaining > 0) {
+                want = std::min<std::size_t>(want, remaining);
+            }
+            const int got = stream->read(buffer, want);
+            if (got > 0) {
+                body.append(reinterpret_cast<const char*>(buffer), got);
+                if (body.size() > kMaxBodyBytes) {
+                    return false;
+                }
+                if (remaining > 0) {
+                    remaining -= got;
+                }
+                last_data_ms = millis();
+                continue;
+            }
+        } else if (!stream->connected()) {
+            return remaining < 0;  // Closed: the end of an unsized body, else one cut short.
+        }
+        if (millis() - last_data_ms >= kTimeoutMs) {
+            return false;
+        }
+        delay(kBodyPauseMs);
+    }
+    return true;
 }
 
 }  // namespace
@@ -83,6 +129,7 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
     http.setTimeout(kTimeoutMs);
     http.setConnectTimeout(kConnectTimeoutMs);
     http.setReuse(false);
+    http.useHTTP10(true);  // No chunked answer: read_body() needs none.
     http.setUserAgent("MyAstroDisplay/" MAD_FIRMWARE_VERSION);
     const std::string url = server.base + request.path;
     if (!http.begin(*client, url.c_str())) {
@@ -122,11 +169,14 @@ HttpResponse http_send(const ServerUrl& server, const HttpRequest& request) {
         return response;
     }
 
-    response.status = code;
-    // A 304 has no body: reading one finds the socket closed (HTTPClient then logs an error).
-    if (code != 304 && code != 204) {
-        response.body = http.getString().c_str();
+    // A 304 has no body: reading one would wait for nothing.
+    if (code != 304 && code != 204 && !read_body(http, response.body)) {
+        MAD_LOGW(kTag, "%s: HTTP %d, body stalled or cut short after %u bytes",
+                 request.path.c_str(), code, static_cast<unsigned>(response.body.size()));
+        http.end();
+        return HttpResponse();  // As unreachable: the next try comes at the usual pace.
     }
+    response.status = code;
     response.etag = http.header("ETag").c_str();
     response.retry_after_s = parse_retry_after(http.header("Retry-After"));
     response.date = http.header("Date").c_str();

@@ -26,6 +26,7 @@ void on_disconnected(arduino_event_id_t, arduino_event_info_t info) {
 }
 
 void on_got_ip(arduino_event_id_t, arduino_event_info_t) {
+    MAD_LOGI(kTag, "connected, RSSI %d dBm", static_cast<int>(WiFi.RSSI()));
     g_last_reason = 0;
 }
 

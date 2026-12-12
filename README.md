@@ -141,18 +141,6 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 
 ## Roadmap
 
-- [x] **M0, proof of concept**: LVGL on the board, the *Now* screen from a static JSON.
-- [x] **M1, server**: connector, pairing, `/summary` v1 (in MyAstroBoard 1.9.3).
-- [x] **M2, firmware**: four screens, polling with ETag, captive portal, pairing.
-- [x] **M3, distribution**: PlatformIO CI, GitHub Releases, web installer on
-  [myastroboard.org/myastrodisplay](https://myastroboard.org/myastrodisplay) (ESP Web Tools,
-  [ADR 0003](docs/adr/0003-setup-flow.md)), updates over the air with rollback.
-- [ ] **M4, polish**
-  - [x] Event animations
-  - [x] User guide in [MyAstroBoard's documentation](https://docs.myastroboard.org/MYASTRODISPLAY.html)
-  - [x] 3D-printed enclosure ([`enclosure/`](enclosure/README.md))
-  - [ ] Announcement
-
 Known gaps: the rollback of a failed update is in place but has not been seen working yet, and a
 server behind Cloudflare Access cannot be reached (the screen has no way to send a service token).
 Ideas and bugs: [issues](https://github.com/myastroboard/myastrodisplay/issues).

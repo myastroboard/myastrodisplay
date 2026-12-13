@@ -8,6 +8,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
+- None.
+
+### Fixes
+
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.3.0 (2026-12-13)
+
+### Features
+
 - A 3D-printed enclosure, the "lunar pebble": multicolor 3MF, STL, STEP and assembly steps in
   [enclosure/](enclosure/README.md).
 - A *Sun and Moon* screen, after *Hour by hour*: their altitude from noon to noon, the sky coloured

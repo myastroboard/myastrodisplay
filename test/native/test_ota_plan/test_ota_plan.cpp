@@ -273,6 +273,15 @@ void test_schedule_daily() {
     TEST_ASSERT_TRUE(schedule.due(50000 + OtaSchedule::kCheckEveryMs));
 }
 
+/** After a rollback, the first look (the second try of that release) waits a day, not 30 s. */
+void test_schedule_after_rollback() {
+    OtaSchedule schedule(1000, true);
+    TEST_ASSERT_FALSE(schedule.due(1000 + OtaSchedule::kFirstCheckMs));
+    TEST_ASSERT_FALSE(schedule.due(1000 + OtaSchedule::kCheckEveryMs - 1));
+    TEST_ASSERT_TRUE(schedule.due(1000 + OtaSchedule::kCheckEveryMs));
+    TEST_ASSERT_TRUE(schedule.first());
+}
+
 /** A look that could not reach GitHub is retried an hour later. */
 void test_schedule_retry() {
     OtaSchedule schedule(0);
@@ -311,6 +320,7 @@ int main() {
     RUN_TEST(test_after_boot_nothing_tried);
     RUN_TEST(test_confirmed);
     RUN_TEST(test_schedule_daily);
+    RUN_TEST(test_schedule_after_rollback);
     RUN_TEST(test_schedule_retry);
     RUN_TEST(test_schedule_wraps);
     return UNITY_END();

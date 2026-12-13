@@ -74,13 +74,16 @@ OtaMemory ota_after_boot(const OtaMemory& stored, const std::string& running, bo
 OtaMemory ota_confirmed(const OtaMemory& stored);
 
 // When to look for an update: soon after boot, then once a day; an hour after a failed look.
+// After a rollback, the first look waits a day: a server down for a few minutes after an update
+// must not use up both tries of a release at once.
 class OtaSchedule {
   public:
     static constexpr uint32_t kFirstCheckMs = 30 * 1000;  // Lets the first summary come first.
     static constexpr uint32_t kCheckEveryMs = 24u * 3600 * 1000;
     static constexpr uint32_t kRetryMs = 3600 * 1000;
 
-    explicit OtaSchedule(uint32_t boot_ms = 0) : next_ms_(boot_ms + kFirstCheckMs) {}
+    explicit OtaSchedule(uint32_t boot_ms = 0, bool after_rollback = false)
+        : next_ms_(boot_ms + (after_rollback ? kCheckEveryMs : kFirstCheckMs)) {}
 
     bool due(uint32_t now_ms) const {
         return static_cast<int32_t>(now_ms - next_ms_) >= 0;

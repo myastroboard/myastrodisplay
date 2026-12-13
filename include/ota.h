@@ -14,8 +14,9 @@
 namespace mad {
 
 // Reads what the last update left behind: a version rolled back by the bootloader is noted, so it
-// is not tried forever. Call once, after settings_begin().
-void ota_begin(uint32_t now_ms);
+// is not tried forever. Returns true when this boot follows such a rollback. Call once, after
+// settings_begin().
+bool ota_begin(uint32_t now_ms);
 
 // The running version was just installed and is not confirmed yet.
 bool ota_pending_verify();

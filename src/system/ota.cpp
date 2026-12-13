@@ -245,7 +245,7 @@ void run(void* arg) {
 
 }  // namespace
 
-void ota_begin(uint32_t now_ms) {
+bool ota_begin(uint32_t now_ms) {
     g_boot_ms = now_ms;
     g_results = xQueueCreate(1, sizeof(OtaResult*));
 
@@ -253,7 +253,8 @@ void ota_begin(uint32_t now_ms) {
     const OtaMemory stored = settings_load_ota();
     const OtaMemory memory = ota_after_boot(stored, MAD_FIRMWARE_VERSION, rolled_back);
     if (rolled_back) {
-        MAD_LOGW(kTag, "%s did not reach the server and was rolled back (%d time(s))",
+        MAD_LOGW(kTag,
+                 "%s did not reach the server and was rolled back (%d time(s)), next look in a day",
                  memory.failed.c_str(), memory.failures);
         settings_save_ota(memory);
     }
@@ -266,6 +267,7 @@ void ota_begin(uint32_t now_ms) {
         MAD_LOGI(kTag, "new version %s: waiting for the server to confirm it",
                  MAD_FIRMWARE_VERSION);
     }
+    return rolled_back;
 }
 
 bool ota_pending_verify() {

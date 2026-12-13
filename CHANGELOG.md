@@ -12,7 +12,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
-- None.
+- After a rolled-back update, the screen now waits a day before trying that release again, as
+  [ADR 0007](docs/adr/0007-ota-updates.md) says, instead of 30 s later.
 
 ### Breaking changes
 

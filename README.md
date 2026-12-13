@@ -145,8 +145,8 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 
 ## Roadmap
 
-Known gaps: the rollback of a failed update is in place but has not been seen working yet, and a
-server behind Cloudflare Access cannot be reached (the screen has no way to send a service token).
+Known gap: a server behind Cloudflare Access cannot be reached (the screen has no way to send a
+service token).
 Ideas and bugs: [issues](https://github.com/myastroboard/myastrodisplay/issues).
 
 ## Licence

@@ -605,8 +605,8 @@ void setup() {
 
     mad::buttons_init(millis());
     mad::settings_begin();
-    mad::ota_begin(millis());
-    g_ota_schedule = mad::OtaSchedule(millis());
+    const bool rolled_back = mad::ota_begin(millis());
+    g_ota_schedule = mad::OtaSchedule(millis(), rolled_back);
     const mad::StoredSettings stored = mad::settings_load();
     mad::http_set_cf_access(stored.cf_client_id, stored.cf_client_secret);
     mad::http_set_language(stored.language);

@@ -48,8 +48,9 @@ These timing rules replace "at night, outside an active plan".
 (any HTTP status from 200 to 499: the server was reached, whatever it said). Without one within
 two minutes of the start, the screen marks it invalid and the bootloader starts the previous one
 again. A power cut before the confirmation has the same effect. A version that rolled back is
-noted in NVS (`ota_failed`, `ota_failures`): it is tried once more on a later day, then left
-alone until a newer release comes out. A screen confirming a version clears that note.
+noted in NVS (`ota_failed`, `ota_failures`): it is tried once more on a later day (the first
+look after a rollback waits 24 hours instead of 30 s; a restart in between brings it back to 30 s),
+then left alone until a newer release comes out. A screen confirming a version clears that note.
 
 **What is not updated.** A development build (version `0.0.0-dev`, or anything but `X.Y.Z`) never
 replaces itself with a release. A full install from the installer page writes `boot_app0.bin` at
@@ -69,4 +70,6 @@ waits for the download to finish (`http_session_lock()`).
 - The update texts come from the server like every other text (`update_title`,
   `update_restarting`, in `/info` and the summary `labels`); an older server leaves them in
   built-in English.
+- Seen working on the board on 2026-12-13: an update from 0.2.9 to the published 0.3.0 was
+  confirmed; a reset before the confirmation brought 0.2.9 back, with the failure noted.
 - Not done: a `beta` channel from GitHub pre-releases (D6, optional).

@@ -36,7 +36,18 @@ family.
     <td><img src="docs/images/event_iss.png" width="240" alt="Event animation: the ISS crossing the sky, in 12 min"></td>
   </tr>
   <tr>
+    <td><img src="docs/images/weather.png" width="240" alt="Next hours: clouds, temperature, rain and wind for six hours, the colder ones marked with a dew risk"></td>
+    <td><img src="docs/images/nights.png" width="240" alt="Next nights: next dark night Mon 14 tomorrow, 8.1 h dark, six bars of darkness with the Moon under each"></td>
+    <td><img src="docs/images/moon.png" width="240" alt="Moon: a waxing crescent, 22%, rise 10:52 and set 21:58, full Moon Thu 24 in 11 d, new Moon Fri 8 in 26 d"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/targets.png" width="240" alt="Tonight's targets: M 42, M 45 and M 31 with their type, constellation, altitude, best time and magnitude"></td>
+    <td><img src="docs/images/planets.png" width="240" alt="Planets: Saturn, Jupiter and Mars with their highest altitude, transit, rise and set"></td>
+    <td><img src="docs/images/upcoming.png" width="240" alt="Coming up: December solstice in 8 d, full Moon in 11 d, Quadrantids peak in 21 d"></td>
+  </tr>
+  <tr>
     <td><img src="docs/images/event_moon.png" width="240" alt="Event animation: the crescent Moon beside Jupiter, at 02:10"></td>
+    <td><img src="docs/images/alert_clearing.png" width="240" alt="Sky alert: the clouds parting over the stars, sky clearing, GO 86"></td>
   </tr>
 </table>
 
@@ -47,13 +58,23 @@ family.
 | Screen | Content | When |
 |---|---|---|
 | Now | Where the Sun is (day, civil / nautical / astronomical twilight, full night), the score in a ring that fills to it, GO / MAYBE / NO-GO as the background colour, clouds, Moon; behind them a sky with as many stars as the transparency allows and clouds drifting as the cover says; in rotation mode, each location for 10 s | Always, default |
+| Next hours | The next 6 hours: clouds, temperature, rain probability, wind; full-night hours in blue, temperatures within 2 deg C of the dew point in amber (dew risk) | When the server sends the forecast |
 | Hour by hour | 12 bars from 18:00, coloured by verdict, a mark under each (night or day); tonight's score and best window | Always |
+| Next nights | The next dark night (two hours or more of moonless astronomical night), then 6 bars of darkness, a Moon under each as bright as it gets. From the Sun and the Moon only: no weather forecast reaches that far | When the server sends them |
 | Sun and Moon | The 24 h from noon to noon, night in the middle: the sky coloured by the Sun's phase, the Sun's and the Moon's altitude curves across the horizon, a line at the present with both where they are now; full night (astronomical dusk to dawn) above, the Moon's next rise and set below | When the server sends the Sun and Moon track |
+| Moon | The Moon at its phase (lit side as seen from the northern hemisphere), illumination, waxing or waning, next rise and set, the next new and full Moons with a countdown | When the server sends the next phases |
+| Targets | SkyTonight's 3 best deep-sky objects for tonight: a small picture of the type, constellation, highest altitude and when, magnitude | When the location has SkyTonight results |
+| Planets | The planets up tonight, by transit: highest altitude, transit, rise and set | When at least one rises above 10 deg |
+| Coming up | The next 3 notable events after tonight's, within 60 days, with a countdown in days | When there is at least one |
 | Tonight | Tonight's events, by time, 4 lines at most, with a countdown during the reminder | When there is at least one |
 | Plan | Current target, progress, next target, end; or the start of an upcoming plan | While a plan is upcoming or running (the default while it runs) |
 
 Swipe left or tap for the next screen, swipe right for the previous one (PLUS and MINUS do the
-same); after a minute without input the default screen comes back.
+same); after a minute without input the default screen comes back. With the carousel turned on in
+MyAstroBoard (*My screens*), the screens follow one another by themselves at the chosen interval; a
+touch or a button pauses it for a minute. *Next hours*, *Next nights*, *Moon*, *Targets*,
+*Planets*, *Coming up* and the carousel need a MyAstroBoard release that sends their data; with an
+older server they simply do not appear.
 
 Events show an animation drawn for their kind (satellite pass, transit, eclipse, aurora, meteors,
 comet, planet, Moon...): critical and high ones from their reminder, medium ones from their start.
@@ -61,6 +82,11 @@ It stays, with a live countdown, until the event is over (15 minutes after its s
 closes it, which brings the next one due. A more important event, or one starting while another
 is only in its reminder, takes over the screen. A long press on *Tonight*
 replays the next event's animation.
+
+On nights without events, the screen still speaks up when the sky changes: *Sky clearing* when the
+verdict turns GO, *Clouds coming* when it falls from GO to NO-GO, *Astronomical night* when full
+night starts on a GO night. Only once the Sun is below -6 degrees, at most one an hour, for 45 s
+(or until a tap); an event's animation always comes first.
 
 ## Installing
 

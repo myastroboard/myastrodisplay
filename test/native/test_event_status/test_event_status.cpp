@@ -93,6 +93,10 @@ void test_animation_family() {
     is(AnimationFamily::Sky, "zodiacal_light_window");
     is(AnimationFamily::Season, "equinox");
     is(AnimationFamily::Season, "solstice");
+    // The firmware's own alerts (sky_alert.h).
+    is(AnimationFamily::Clearing, "sky_clearing");
+    is(AnimationFamily::Clouds, "sky_clouds");
+    is(AnimationFamily::Sky, "sky_dark");
     is(AnimationFamily::Generic, "special_phenomenon");
     is(AnimationFamily::Generic, "custom_event");
     is(AnimationFamily::Generic, "something_new");

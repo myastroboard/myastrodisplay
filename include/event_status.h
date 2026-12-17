@@ -46,8 +46,10 @@ enum class AnimationFamily {
     Aurora,
     Meteors,
     Comet,
-    Sky,     // Milky Way core, zodiacal light: the sky itself.
-    Season,  // Equinox, solstice.
+    Sky,       // Milky Way core, zodiacal light: the sky itself.
+    Season,    // Equinox, solstice.
+    Clearing,  // Firmware alert "sky_clearing": the clouds part over the stars.
+    Clouds,    // Firmware alert "sky_clouds": clouds drifting over the stars.
     Generic,
 };
 

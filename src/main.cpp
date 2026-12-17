@@ -2,9 +2,11 @@
 //
 // Wi-Fi by Improv Serial and the server address by the MAD1 line protocol, both from the installer
 // page (ADR 0003), or through the captive portal; then pairing and the summary (server_link.h),
-// shown on the four screens; updates over the air (ADR 0007). See README.md for the milestones.
+// shown on the screens of the deck (screen_deck.h); updates over the air (ADR 0007). See README.md
+// for the milestones.
 
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <lvgl.h>
 
 #include "buttons.h"
@@ -13,6 +15,7 @@
 #include "display.h"
 #include "event_animation.h"
 #include "event_status.h"
+#include "forecast_screens.h"
 #include "format.h"
 #include "http.h"
 #include "http_worker.h"
@@ -29,6 +32,8 @@
 #include "server_url.h"
 #include "settings_store.h"
 #include "setup_screen.h"
+#include "sky_alert.h"
+#include "sky_objects_screens.h"
 #include "sky_screen.h"
 #include "summary.h"
 #include "touch.h"
@@ -45,7 +50,9 @@ constexpr uint32_t kBootScreenMs = 2000;
 constexpr uint32_t kBrightnessCheckMs = 20000;   // The dimming window is in whole minutes.
 constexpr uint32_t kCountdownRefreshMs = 15000;  // Countdowns (whole minutes), the sky's present.
 constexpr uint32_t kAlertCheckMs = 1000;
-constexpr uint32_t kReplayMs = 20000;  // A replay of an event that is not near yet.
+constexpr uint32_t kReplayMs = 20000;    // A replay of an event that is not near yet.
+constexpr uint32_t kSkyAlertMs = 45000;  // A sky alert has no end time: it closes by itself.
+constexpr const char* kSkyAlertKeyPrefix = "sky|";
 // Wi-Fi lost for this long opens the portal (a router restarting takes a minute or two).
 constexpr uint32_t kPortalAfterOfflineMs = 120000;
 // A portal opened by hand (PLUS held) closes by itself after this long without a phone.
@@ -74,6 +81,7 @@ uint32_t g_countdown_refreshed_ms = 0;
 mad::AlertTracker g_alerts;
 uint32_t g_alert_checked_ms = 0;
 mad::ShownAlert g_shown;  // The event on the animation overlay; key empty when none.
+mad::SkyWatch g_sky_watch;
 uint32_t g_shown_since_ms = 0;
 mad::Labels g_labels;  // Last labels received (summary or /info), else empty: English.
 std::optional<mad::DisplaySettings> g_display_settings;
@@ -95,6 +103,14 @@ void render_now() {
     if (g_display_ok) {
         lv_timer_handler();
     }
+}
+
+// Internal RAM left, total and largest block: TLS needs a large block of it for every handshake.
+void log_heap(const char* when) {
+    MAD_LOGD(kTag, "heap %s: internal %u free, largest %u; PSRAM %u free", when,
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
 }
 
 const char* label(const char* key, const char* fallback) {
@@ -158,6 +174,27 @@ void show_current_screen() {
         case mad::ScreenId::Plan:
             mad::plan_screen_show();
             break;
+        case mad::ScreenId::Weather:
+            mad::weather_screen_show();
+            break;
+        case mad::ScreenId::Nights:
+            mad::nights_screen_update(g_summary, mad::clock_local_day());  // "in n d" moves.
+            mad::nights_screen_show();
+            break;
+        case mad::ScreenId::Moon:
+            mad::moon_screen_update(g_summary, mad::clock_local_day());
+            mad::moon_screen_show();
+            break;
+        case mad::ScreenId::Targets:
+            mad::targets_screen_show();
+            break;
+        case mad::ScreenId::Planets:
+            mad::planets_screen_show();
+            break;
+        case mad::ScreenId::Upcoming:
+            mad::upcoming_screen_update(g_summary, mad::clock_local_day());
+            mad::upcoming_screen_show();
+            break;
     }
 }
 
@@ -167,6 +204,33 @@ void apply(const mad::DeckChange& change) {
     }
 }
 
+// Shows a sky alert (sky_alert.h) unless an event animation is on screen: the event matters more,
+// and the sky alert would be stale by the time it ends. Any event due takes over from it.
+void play_sky_alert(mad::SkyAlert alert) {
+    const char* kind = mad::sky_alert_kind(alert);
+    if (kind == nullptr || !g_display_ok) {
+        return;
+    }
+    if (mad::event_animation_playing()) {
+        MAD_LOGI(kTag, "sky alert %s skipped: an event is on screen", kind);
+        return;
+    }
+    MAD_LOGI(kTag, "sky alert: %s", kind);
+    const mad::Verdict verdict = g_summary.now.verdict;
+    std::string moment =
+        g_summary.label(mad::verdict_label_key(verdict), mad::verdict_fallback(verdict));
+    if (g_summary.now.score) {
+        moment += " " + std::to_string(*g_summary.now.score);
+    }
+    mad::event_animation_play(
+        kind, mad::Importance::Medium,
+        g_summary.label(mad::sky_alert_label_key(alert), mad::sky_alert_fallback(alert)), moment);
+    // Shown as the least important reminder: any event due takes over.
+    g_shown = {std::string(kSkyAlertKeyPrefix) + kind, mad::Importance::Low,
+               mad::EventPhase::Reminder, false};
+    g_shown_since_ms = millis();
+}
+
 // Fills every screen from a summary; the deck then picks the one to show.
 void use_summary(const mad::Summary& summary) {
     const mad::Verdict before = g_summary.now.verdict;
@@ -174,6 +238,9 @@ void use_summary(const mad::Summary& summary) {
     if (g_display_ok) {
         mad::hourly_screen_update(g_summary);
         mad::plan_screen_update(g_summary);
+        mad::weather_screen_update(g_summary);
+        mad::targets_screen_update(g_summary);
+        mad::planets_screen_update(g_summary);
     }
     g_deck.set_summary(g_summary, millis());
     show_current_screen();
@@ -184,6 +251,8 @@ void use_summary(const mad::Summary& summary) {
         MAD_LOGI(kTag, "verdict changed");
         mad::now_screen_pulse_verdict();
     }
+    play_sky_alert(
+        g_sky_watch.on_summary(g_summary, mad::clock_local_minutes(), mad::clock_now_unix()));
 }
 
 // The moment under an event's animation, as the server words it.
@@ -211,6 +280,13 @@ void update_shown_event(std::optional<int64_t> now) {
     if (!mad::event_animation_playing()) {
         if (!g_shown.key.empty()) {
             MAD_LOGI(kTag, "event animation closed by a tap: %s", g_shown.key.c_str());
+            g_shown.key.clear();
+        }
+        return;
+    }
+    if (g_shown.key.rfind(kSkyAlertKeyPrefix, 0) == 0) {
+        if (millis() - g_shown_since_ms >= kSkyAlertMs) {
+            mad::event_animation_close();
             g_shown.key.clear();
         }
         return;
@@ -246,6 +322,7 @@ void check_alerts() {
     update_shown_event(now);  // First: a finished event frees the screen.
     const std::optional<mad::EventAlert> alert = g_alerts.poll(g_summary.events, now);
     if (!alert) {
+        play_sky_alert(g_sky_watch.on_clock(g_summary, mad::clock_local_minutes(), now));
         return;
     }
     const mad::Event& event = g_summary.events[alert->index];
@@ -363,8 +440,10 @@ void accept_summary(const std::string& body) {
         }
         mad::settings_save_rotation(summary.display->rotation);
     }
+    g_deck.set_carousel(g_display_settings ? g_display_settings->carousel_s : std::nullopt);
     update_brightness();
     use_summary(summary);
+    log_heap("after summary");
 }
 
 // Hands the due request to the HTTP task, then acts on its answer when it comes back.
@@ -621,6 +700,8 @@ void setup() {
         lv_obj_add_event_cb(mad::now_screen_create(), on_screen_input, LV_EVENT_ALL, nullptr);
         mad::night_screens_create(on_screen_input);
         mad::sky_screen_create(on_screen_input);
+        mad::forecast_screens_create(on_screen_input);
+        mad::sky_objects_screens_create(on_screen_input);
         mad::setup_screen_show(stored.wifi_ssid.empty() ? mad::SetupStage::NeedWifi
                                                         : mad::SetupStage::ConnectingWifi);
         render_now();  // Draw the first frame before lighting the panel.
@@ -628,6 +709,7 @@ void setup() {
     } else {
         MAD_LOGE(kTag, "display init failed, nothing will be shown");
     }
+    log_heap("screens built");
 
     mad::wifi_begin();
     mad::http_worker_begin();

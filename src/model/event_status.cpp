@@ -66,7 +66,14 @@ AnimationFamily animation_family(const std::string& kind) {
     if (starts("comet")) {
         return AnimationFamily::Comet;
     }
-    if (kind == "milky_way_core_visibility" || kind == "zodiacal_light_window") {
+    if (kind == "sky_clearing") {
+        return AnimationFamily::Clearing;
+    }
+    if (kind == "sky_clouds") {
+        return AnimationFamily::Clouds;
+    }
+    if (kind == "milky_way_core_visibility" || kind == "zodiacal_light_window" ||
+        kind == "sky_dark") {
         return AnimationFamily::Sky;
     }
     if (kind == "equinox" || kind == "solstice") {

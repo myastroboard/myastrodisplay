@@ -81,6 +81,64 @@ struct Event {
     std::optional<int> alert_min;  // Reminder this many minutes before "at".
 };
 
+// One hour of the "Next hours" screen (the summary's "weather"), metric units.
+struct WeatherHour {
+    std::string t;  // "HH:MM", start of the hour.
+    std::optional<int> clouds_pct;
+    std::optional<float> temp_c;
+    std::optional<float> dew_point_c;
+    std::optional<int> precip_pct;  // Probability of precipitation.
+    std::optional<float> wind_kmh;
+    bool night = false;  // Between astronomical dusk and dawn.
+};
+
+// A date as the summary sends it: "YYYY-MM-DD" (local) and its short text ("Thu 18").
+struct DayRef {
+    std::string date;
+    std::string day;
+};
+
+// One of the coming nights (the summary's "nights"): how dark it is, from the Sun and the Moon
+// only (no weather beyond tonight).
+struct DarkNight {
+    DayRef day;                     // The date of its evening.
+    std::optional<int> dark_score;  // 0-100: 100 from 6 h of moonless astronomical night.
+    std::optional<float> dark_h;    // Hours of astronomical night with the Moon down.
+    std::optional<int> moon_pct;
+};
+
+// One of SkyTonight's best deep-sky targets for tonight.
+struct Target {
+    std::string name;
+    std::string type;        // Picture class ("galaxy"...); unknown types are kept.
+    std::string type_label;  // Translated.
+    std::string constellation;
+    std::optional<float> magnitude;
+    std::optional<int> max_alt;  // Degrees.
+    std::string best_time;       // "HH:MM", empty when unknown.
+};
+
+// A planet above 10 degrees at some point of the night.
+struct Planet {
+    std::string name;  // Translated.
+    std::string key;   // "jupiter"...
+    std::string rise;  // "HH:MM", empty when unknown or none.
+    std::string transit;
+    std::string set;
+    std::string best_time;
+    std::optional<int> max_alt;
+    std::optional<float> magnitude;
+};
+
+// A notable event after tonight's, within 60 days (a countdown only).
+struct UpcomingEvent {
+    DayRef day;
+    std::string t;  // "HH:MM", empty for an event known only by its date.
+    std::string kind;
+    std::string title;
+    Importance importance = Importance::Low;
+};
+
 enum class PlanState { Upcoming, InProgress };
 
 struct Plan {
@@ -108,9 +166,18 @@ struct Summary {
     TonightConditions tonight;
     Night night;
     std::optional<int> moon_phase_pct;
+    std::optional<bool> moon_waxing;
+    std::optional<DayRef> next_new_moon;
+    std::optional<DayRef> next_full_moon;
     // Sun and Moon altitudes, top-level location only; empty from an older server.
     std::optional<SkyTrack> sky_track;
     std::vector<HourlyBar> hourly;
+    // The blocks below are top-level only, and empty from an older server.
+    std::vector<WeatherHour> weather;  // From the hour running now.
+    std::vector<DarkNight> nights;     // After tonight, soonest first.
+    std::vector<Target> targets;       // Best first.
+    std::vector<Planet> planets;       // By transit.
+    std::vector<UpcomingEvent> upcoming;
     std::vector<RotationEntry> rotation;  // Empty unless the screen rotates between locations.
     std::vector<Event> events;            // Soonest first.
     std::optional<Plan> plan;             // Empty: no plan tonight, the Plan screen is hidden.

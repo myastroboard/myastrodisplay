@@ -75,6 +75,62 @@ void test_fill() {
                              mad::fill_placeholder("no placeholder", "n", "7").c_str());
 }
 
+/** A date reads today, tomorrow or in n days; past, unreadable or without a clock, "-". */
+void test_format_in_days() {
+    mad::Summary summary;
+    const int64_t today = 20796;  // 2026-12-09.
+    TEST_ASSERT_EQUAL_STRING("today", mad::format_in_days(today, "2026-12-09", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("tomorrow", mad::format_in_days(today, "2026-12-10", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("in 11 d", mad::format_in_days(today, "2026-12-20", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("-", mad::format_in_days(today, "2026-12-08", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("-", mad::format_in_days(today, "soon", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("-", mad::format_in_days(std::nullopt, "2026-12-20", summary).c_str());
+    summary.labels["in_days"] = "dans {n} j";
+    summary.labels["tomorrow"] = "demain";
+    TEST_ASSERT_EQUAL_STRING("dans 3 j", mad::format_in_days(today, "2026-12-12", summary).c_str());
+    TEST_ASSERT_EQUAL_STRING("demain", mad::format_in_days(today, "2026-12-10", summary).c_str());
+}
+
+/** Degrees carry the degree sign; unknown reads "-". */
+void test_format_degrees() {
+    TEST_ASSERT_EQUAL_STRING("61\xC2\xB0", mad::format_degrees(61).c_str());
+    TEST_ASSERT_EQUAL_STRING("0\xC2\xB0", mad::format_degrees(0).c_str());
+    TEST_ASSERT_EQUAL_STRING("-", mad::format_degrees(std::nullopt).c_str());
+}
+
+/** Dew is a risk within 2 degrees of the dew point, never on an unknown temperature. */
+void test_dew_risk() {
+    mad::WeatherHour hour;
+    TEST_ASSERT_FALSE(mad::dew_risk(hour));
+    hour.temp_c = 4.5f;
+    hour.dew_point_c = 2.5f;
+    TEST_ASSERT_TRUE(mad::dew_risk(hour));
+    hour.dew_point_c = 2.4f;
+    TEST_ASSERT_FALSE(mad::dew_risk(hour));
+    hour.temp_c = std::nullopt;
+    TEST_ASSERT_FALSE(mad::dew_risk(hour));
+}
+
+/** The next dark night is the first scoring 60 or more; none when no night does. */
+void test_next_dark_night() {
+    std::vector<mad::DarkNight> nights(3);
+    TEST_ASSERT_FALSE(mad::next_dark_night(nights).has_value());
+    nights[0].dark_score = 40;
+    nights[1].dark_score = 60;
+    nights[2].dark_score = 100;
+    TEST_ASSERT_EQUAL_UINT(1, mad::next_dark_night(nights).value());
+}
+
+/** A day text splits before its day of month. */
+void test_split_day() {
+    const auto fr = mad::split_day("ven. 18");
+    TEST_ASSERT_EQUAL_STRING("ven.", fr.first.c_str());
+    TEST_ASSERT_EQUAL_STRING("18", fr.second.c_str());
+    const auto whole = mad::split_day("Friday");
+    TEST_ASSERT_EQUAL_STRING("Friday", whole.first.c_str());
+    TEST_ASSERT_TRUE(whole.second.empty());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_format_number);
@@ -84,5 +140,10 @@ int main() {
     RUN_TEST(test_verdict_of_score);
     RUN_TEST(test_format_time);
     RUN_TEST(test_fill);
+    RUN_TEST(test_format_in_days);
+    RUN_TEST(test_format_degrees);
+    RUN_TEST(test_dew_risk);
+    RUN_TEST(test_next_dark_night);
+    RUN_TEST(test_split_day);
     return UNITY_END();
 }

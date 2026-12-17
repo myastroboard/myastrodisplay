@@ -16,9 +16,11 @@
 
 #include "event_animation.h"
 #include "event_status.h"
+#include "forecast_screens.h"
 #include "format.h"
 #include "night_screens.h"
 #include "now_screen.h"
+#include "sky_objects_screens.h"
 #include "sky_screen.h"
 #include "summary.h"
 #include "wall_clock.h"
@@ -39,6 +41,7 @@ constexpr const char* kOut = "docs/images/";
 // The frozen moment: 2026-12-13 21:30 in Roswell (MST, UTC-7).
 constexpr int64_t kNowUnix = 1797222600;
 constexpr int kNowLocalMinutes = 21 * 60 + 30;
+constexpr int64_t kToday = 20800;  // 2026-12-13, days since 1970-01-01.
 
 uint32_t g_ms = 0;
 std::vector<uint16_t> g_frame(kSize* kSize);
@@ -109,6 +112,9 @@ std::optional<int> clock_local_minutes() {
 std::optional<int> clock_local_minutes_in(const std::string&) {
     return kNowLocalMinutes;
 }
+std::optional<int64_t> clock_local_day() {
+    return kToday;
+}
 }  // namespace mad
 
 int main() {
@@ -135,6 +141,8 @@ int main() {
     mad::now_screen_create();
     mad::night_screens_create(ignore_input);
     mad::sky_screen_create(ignore_input);
+    mad::forecast_screens_create(ignore_input);
+    mad::sky_objects_screens_create(ignore_input);
     mad::hourly_screen_update(summary);
     mad::plan_screen_update(summary);
     mad::tonight_screen_update(summary, kNowUnix);
@@ -161,6 +169,43 @@ int main() {
     mad::plan_screen_show();
     run(1000);
     ok &= save("plan");
+
+    mad::weather_screen_update(summary);
+    mad::weather_screen_show();
+    run(1000);
+    ok &= save("weather");
+
+    mad::nights_screen_update(summary, kToday);
+    mad::nights_screen_show();
+    run(1000);
+    ok &= save("nights");
+
+    mad::moon_screen_update(summary, kToday);
+    mad::moon_screen_show();
+    run(1000);
+    ok &= save("moon");
+
+    mad::targets_screen_update(summary);
+    mad::targets_screen_show();
+    run(1000);
+    ok &= save("targets");
+
+    mad::planets_screen_update(summary);
+    mad::planets_screen_show();
+    run(1000);
+    ok &= save("planets");
+
+    mad::upcoming_screen_update(summary, kToday);
+    mad::upcoming_screen_show();
+    run(1000);
+    ok &= save("upcoming");
+
+    // The firmware's own alert: the sky clearing.
+    mad::event_animation_play("sky_clearing", mad::Importance::Medium,
+                              summary.label("alert_clear", "Sky clearing"), "GO 86");
+    run(2200);
+    ok &= save("alert_clearing");
+    mad::event_animation_close();
 
     // The ISS pass, 12 minutes before: its reminder animation.
     const mad::Event& iss = summary.events.at(0);

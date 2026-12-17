@@ -53,6 +53,22 @@ lv_obj_t* make_label(lv_obj_t* parent, const lv_font_t* font, int32_t width, uin
     return label;
 }
 
+lv_obj_t* make_rect(lv_obj_t* parent) {
+    lv_obj_t* rect = lv_obj_create(parent);
+    lv_obj_remove_style_all(rect);
+    lv_obj_set_style_bg_opa(rect, LV_OPA_COVER, 0);
+    lv_obj_set_clickable(rect, false);
+    return rect;
+}
+
+lv_obj_t* make_disc(lv_obj_t* parent, int32_t size, uint32_t color) {
+    lv_obj_t* disc = make_rect(parent);
+    lv_obj_set_size(disc, size, size);
+    lv_obj_set_style_radius(disc, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(disc, lv_color_hex(color), 0);
+    return disc;
+}
+
 void show_screen(lv_obj_t* screen) {
     if (lv_screen_active() != screen) {
         lv_screen_load(screen);

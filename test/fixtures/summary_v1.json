@@ -5,14 +5,15 @@
   "language": "fr",
   "time_format": "24h",
   "location_mode": "default",
-  "display": {"brightness_pct": 80, "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 10}, "rotation": 0},
+  "display": {"brightness_pct": 80, "dim": {"start": "22:00", "end": "07:00", "brightness_pct": 10}, "rotation": 0, "carousel": {"interval_s": 20}},
   "location": {"id": "a1b2c3d4", "name": "Jardin", "tz": "Europe/Paris", "tz_posix": "CET-1CEST,M3.5.0,M10.5.0/3"},
   "now": {"score": 78, "verdict": "go", "clouds_pct": 12, "seeing": 6.0, "transparency": 72.0},
   "tonight": {"score": 82, "verdict": "go", "best_start": "22:00", "best_end": "03:30"},
   "night": {
     "sunset": "16:55", "civil_dusk": "17:30", "nautical_dusk": "18:05", "astro_dusk": "18:41",
     "astro_dawn": "06:52", "nautical_dawn": "07:28", "civil_dawn": "08:03", "sunrise": "08:38",
-    "moon": {"phase_pct": 61, "rise": "12:10", "set": "23:58"}
+    "moon": {"phase_pct": 61, "rise": "12:10", "set": "23:58", "waxing": true,
+             "next_new": {"date": "2026-12-20", "day": "dim. 20"}, "next_full": {"date": "2027-01-03", "day": "dim. 3"}}
   },
   "hourly": [
     {"t": "18:00", "score": null, "night": false},
@@ -27,6 +28,25 @@
     {"t": "03:00", "score": 41, "night": true},
     {"t": "04:00", "score": 30, "night": true},
     {"t": "05:00", "score": 22, "night": true}
+  ],
+  "weather": [
+    {"t": "21:00", "clouds_pct": 12, "temp_c": 4.5, "dew_point_c": 2.1, "precip_pct": 10, "wind_kmh": 8.0, "night": true},
+    {"t": "22:00", "clouds_pct": null, "temp_c": 3.9, "dew_point_c": 2.4, "precip_pct": 5, "wind_kmh": null, "night": true}
+  ],
+  "nights": [
+    {"date": "2026-12-10", "day": "jeu. 10", "dark_score": 80, "dark_h": 4.8, "moon_pct": 70},
+    {"date": "bad", "day": "?", "dark_score": 10, "dark_h": 0.0, "moon_pct": 80}
+  ],
+  "targets": [
+    {"name": "M 42", "type": "nebula", "type_label": "Région HII ionisée", "constellation": "Orion", "magnitude": 4.0, "max_alt": 52, "best_time": "23:40"},
+    {"name": "NGC 3587", "type": "planetary_nebula", "type_label": "Nébuleuse planétaire", "constellation": null, "magnitude": null, "max_alt": 80, "best_time": null}
+  ],
+  "planets": [
+    {"name": "Jupiter", "key": "jupiter", "rise": "16:10", "transit": "00:02", "set": "07:50", "best_time": "00:06", "max_alt": 61, "magnitude": -2.7}
+  ],
+  "upcoming": [
+    {"date": "2026-12-14", "day": "lun. 14", "t": "08:00", "kind": "meteor_shower", "title": "Géminides (pic)", "importance": "high"},
+    {"date": "2027-01-02", "day": "sam. 2", "t": null, "kind": "comet_appearance", "title": "Comète", "importance": "medium"}
   ],
   "rotation": [],
   "events": [

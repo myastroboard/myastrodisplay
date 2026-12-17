@@ -27,6 +27,12 @@ lv_obj_t* make_screen(uint32_t background);
 // A centred, single-line label (long text ends in "...") of the given width.
 lv_obj_t* make_label(lv_obj_t* parent, const lv_font_t* font, int32_t width, uint32_t color);
 
+// A filled, non-clickable rectangle, sized and placed by the caller.
+lv_obj_t* make_rect(lv_obj_t* parent);
+
+// A filled disc of the given diameter, placed by the caller.
+lv_obj_t* make_disc(lv_obj_t* parent, int32_t size, uint32_t color);
+
 // Loads screen unless it is already the active one.
 void show_screen(lv_obj_t* screen);
 

@@ -37,10 +37,24 @@ void test_parse_iso_datetime_refused() {
     TEST_ASSERT_FALSE(mad::parse_iso_datetime("").has_value());
 }
 
+/** A calendar date is read as days since 1970-01-01; anything else is unknown. */
+void test_parse_iso_date() {
+    TEST_ASSERT_EQUAL_INT64(10957, mad::parse_iso_date("2000-01-01").value());
+    const int64_t day = mad::parse_iso_date("2026-12-20").value();
+    TEST_ASSERT_EQUAL_INT64(20807, day);  // 2026-12-09 21:30 UTC is 1796851800 s, day 20796.
+    TEST_ASSERT_EQUAL_INT64(1, mad::days_until(day, mad::parse_iso_date("2026-12-21").value()));
+    TEST_ASSERT_EQUAL_INT64(14, mad::days_until(day, mad::parse_iso_date("2027-01-03").value()));
+    TEST_ASSERT_FALSE(mad::parse_iso_date("2026-12-2").has_value());
+    TEST_ASSERT_FALSE(mad::parse_iso_date("2026-13-01").has_value());
+    TEST_ASSERT_FALSE(mad::parse_iso_date("2026-12-20T00:00").has_value());
+    TEST_ASSERT_FALSE(mad::parse_iso_date("").has_value());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_http_date);
     RUN_TEST(test_parse_iso_datetime);
+    RUN_TEST(test_parse_iso_date);
     RUN_TEST(test_parse_iso_datetime_refused);
     return UNITY_END();
 }

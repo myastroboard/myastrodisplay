@@ -318,6 +318,42 @@ void season(lv_obj_t* stage) {
     animate(sun, {arc_exec, 10, kSize - 10, 5000, 0, false, 800});
 }
 
+// A soft cloud: three overlapping grey discs on a flat base, 110 x 50 px, its origin top-left.
+lv_obj_t* cloud(lv_obj_t* stage, int32_t x, int32_t y) {
+    lv_obj_t* body = lv_obj_create(stage);
+    lv_obj_remove_style_all(body);
+    lv_obj_set_size(body, 110, 50);
+    lv_obj_set_pos(body, x, y);
+    lv_obj_set_clickable(body, false);
+    constexpr uint32_t kCloud = 0x59606E;
+    disc(body, 40, kCloud, 28, 30);
+    disc(body, 54, kCloud, 58, 24);
+    disc(body, 38, kCloud, 84, 31);
+    lv_obj_t* base = shape(body, 84, 18, kCloud);
+    lv_obj_set_pos(base, 13, 32);
+    return body;
+}
+
+// The sky clearing: the clouds part to both sides and the stars come out.
+void clearing(lv_obj_t* stage) {
+    lv_obj_t* left = cloud(stage, 10, 30);
+    lv_obj_t* right = cloud(stage, kSize - 120, 60);
+    animate(left, {set_x, 10, -130, 3000, 300, false, 1500});
+    animate(right, {set_x, kSize - 120, kSize + 20, 3000, 300, false, 1500});
+    lv_obj_t* star = disc(stage, 10, 0xFFFFFF, kSize / 2, kStageHeight / 2);
+    glow(star, 0xFFFFFF, 18);
+    animate(star, {set_opa, 0, 255, 3000, 300, false, 1500});
+}
+
+// Clouds coming: they drift in from the right over the stars, one after the other.
+void clouds(lv_obj_t* stage) {
+    for (int i = 0; i < 3; ++i) {
+        lv_obj_t* body = cloud(stage, kSize, 10 + i * 34);
+        animate(body,
+                {set_x, kSize, -40 - i * 30, 4500, static_cast<uint32_t>(i) * 700, false, 800});
+    }
+}
+
 void generic(lv_obj_t* stage, lv_color_t accent) {
     for (int i = 0; i < 3; ++i) {
         lv_obj_t* ring = lv_obj_create(stage);
@@ -406,6 +442,12 @@ void event_animation_play(const std::string& kind, Importance importance, const 
             break;
         case AnimationFamily::Season:
             season(stage);
+            break;
+        case AnimationFamily::Clearing:
+            clearing(stage);
+            break;
+        case AnimationFamily::Clouds:
+            clouds(stage);
             break;
         case AnimationFamily::Generic:
             generic(stage, accent);

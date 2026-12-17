@@ -53,6 +53,23 @@ std::optional<int64_t> parse_http_date(const std::string& value) {
     return to_unix(year, month_number, day, hour, minute, second);
 }
 
+std::optional<int64_t> parse_iso_date(const std::string& value) {
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    int consumed = 0;
+    if (value.size() != 10 ||
+        std::sscanf(value.c_str(), "%4d-%2d-%2d%n", &year, &month, &day, &consumed) != 3 ||
+        consumed != 10 || value[4] != '-' || value[7] != '-') {
+        return std::nullopt;
+    }
+    const std::optional<int64_t> midnight = to_unix(year, month, day, 0, 0, 0);
+    if (!midnight) {
+        return std::nullopt;
+    }
+    return *midnight / 86400;
+}
+
 std::optional<int64_t> parse_iso_datetime(const std::string& value) {
     int year = 0;
     int month = 0;

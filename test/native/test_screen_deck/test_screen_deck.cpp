@@ -68,6 +68,32 @@ void test_sky_screen_needs_a_track() {
     TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Tonight), as_int(screens[3]));
 }
 
+/** Each new screen exists only with its data, in the documented order. */
+void test_new_screens_need_their_data() {
+    Summary summary = with(true, true, PlanState::Upcoming);
+    summary.weather.push_back(mad::WeatherHour{});
+    summary.nights.push_back(mad::DarkNight{});
+    summary.sky_track = mad::SkyTrack{};
+    summary.moon_phase_pct = 40;
+    summary.targets.push_back(mad::Target{});
+    summary.planets.push_back(mad::Planet{});
+    summary.upcoming.push_back(mad::UpcomingEvent{});
+    // The illumination alone (an older server) is not enough for the Moon screen.
+    auto screens = mad::available_screens(summary);
+    TEST_ASSERT_EQUAL_UINT(10, screens.size());
+
+    summary.next_new_moon = mad::DayRef{"2026-12-20", "Sun 20"};
+    screens = mad::available_screens(summary);
+    const ScreenId expected[] = {ScreenId::Now,     ScreenId::Weather, ScreenId::Hourly,
+                                 ScreenId::Nights,  ScreenId::Sky,     ScreenId::Moon,
+                                 ScreenId::Targets, ScreenId::Planets, ScreenId::Upcoming,
+                                 ScreenId::Tonight, ScreenId::Plan};
+    TEST_ASSERT_EQUAL_UINT(11, screens.size());
+    for (std::size_t i = 0; i < screens.size(); ++i) {
+        TEST_ASSERT_EQUAL_INT(as_int(expected[i]), as_int(screens[i]));
+    }
+}
+
 /** Plan is the default while it runs; an upcoming plan leaves Now as the default. */
 void test_default_screen() {
     TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Now),
@@ -151,15 +177,76 @@ void test_location_rotation() {
     TEST_ASSERT_EQUAL_UINT(0, single.location_index());
 }
 
+/** With the carousel on, the screens follow one another every interval and wrap around. */
+void test_carousel_steps() {
+    ScreenDeck deck;
+    deck.set_carousel(20);
+    deck.set_summary(with(true, true, std::nullopt), 0);
+    TEST_ASSERT_FALSE(deck.tick(19999).screen);
+    TEST_ASSERT_TRUE(deck.tick(20000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Hourly), as_int(deck.current()));
+    TEST_ASSERT_TRUE(deck.tick(40000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Tonight), as_int(deck.current()));
+    TEST_ASSERT_TRUE(deck.tick(60000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Now), as_int(deck.current()));
+}
+
+/** A touch pauses the carousel for a minute; it then goes on from the screen the user chose. */
+void test_carousel_paused_by_input() {
+    ScreenDeck deck;
+    deck.set_carousel(20);
+    deck.set_summary(with(true, true, std::nullopt), 0);
+    deck.next(5000);  // Hourly, by hand.
+    TEST_ASSERT_FALSE(deck.tick(30000).screen);
+    TEST_ASSERT_FALSE(deck.tick(64999).screen);
+    TEST_ASSERT_TRUE(deck.tick(65000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Tonight), as_int(deck.current()));
+}
+
+/** Turned off, the carousel leaves the screen alone: only the idle return to default remains. */
+void test_carousel_off() {
+    ScreenDeck deck;
+    deck.set_carousel(20);
+    deck.set_carousel(std::nullopt);
+    deck.set_summary(with(true, true, std::nullopt), 0);
+    TEST_ASSERT_FALSE(deck.tick(100000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Now), as_int(deck.current()));
+}
+
+/** A single screen has nowhere to go. */
+void test_carousel_single_screen() {
+    ScreenDeck deck;
+    deck.set_carousel(10);
+    deck.set_summary(Summary(), 0);
+    TEST_ASSERT_FALSE(deck.tick(30000).screen);
+}
+
+/** In rotation mode, Now stays until every location was shown, even with a short interval. */
+void test_carousel_waits_for_locations() {
+    ScreenDeck deck;
+    deck.set_carousel(10);
+    deck.set_summary(with(true, false, std::nullopt, 3), 0);
+    TEST_ASSERT_FALSE(deck.tick(10000).screen);
+    TEST_ASSERT_FALSE(deck.tick(20000).screen);
+    TEST_ASSERT_TRUE(deck.tick(30000).screen);
+    TEST_ASSERT_EQUAL_INT(as_int(ScreenId::Hourly), as_int(deck.current()));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_available_screens);
     RUN_TEST(test_sky_screen_needs_a_track);
+    RUN_TEST(test_new_screens_need_their_data);
     RUN_TEST(test_default_screen);
     RUN_TEST(test_navigation_wraps);
     RUN_TEST(test_idle_returns_to_default);
     RUN_TEST(test_screen_disappears);
     RUN_TEST(test_plan_starts);
     RUN_TEST(test_location_rotation);
+    RUN_TEST(test_carousel_steps);
+    RUN_TEST(test_carousel_paused_by_input);
+    RUN_TEST(test_carousel_off);
+    RUN_TEST(test_carousel_single_screen);
+    RUN_TEST(test_carousel_waits_for_locations);
     return UNITY_END();
 }

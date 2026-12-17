@@ -65,6 +65,18 @@ std::optional<int> clock_local_minutes() {
     return local.tm_hour * 60 + local.tm_min;
 }
 
+std::optional<int64_t> clock_local_day() {
+    if (!g_clock_set) {
+        return std::nullopt;
+    }
+    const time_t now = std::time(nullptr);
+    tm local = {};
+    localtime_r(&now, &local);
+    char text[11] = {};
+    std::strftime(text, sizeof text, "%Y-%m-%d", &local);
+    return parse_iso_date(text);
+}
+
 std::optional<int> clock_local_minutes_in(const std::string& tz_posix) {
     if (tz_posix.empty() || tz_posix == g_timezone) {
         return clock_local_minutes();

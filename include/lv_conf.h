@@ -5,8 +5,15 @@
 
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 
-// Standard library malloc: large blocks go to PSRAM, no fixed LVGL pool to size.
-#define LV_USE_STDLIB_MALLOC LV_STDLIB_CLIB
+// LVGL's own allocator, on one pool. On the board the pool sits in PSRAM: with the standard
+// malloc, every block under 4 KB (most widgets, styles, label texts) went to internal RAM, and the
+// screens left too small a block there for a TLS handshake (HTTPS server, update check).
+#define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
+#define LV_MEM_SIZE (1024U * 1024U)
+#ifdef ESP_PLATFORM
+#define LV_MEM_POOL_INCLUDE <esp_heap_caps.h>
+#define LV_MEM_POOL_ALLOC(size) heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+#endif
 #define LV_USE_STDLIB_STRING LV_STDLIB_CLIB
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_CLIB
 

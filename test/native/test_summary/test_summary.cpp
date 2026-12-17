@@ -62,6 +62,76 @@ void test_sample_payload_is_read() {
     TEST_ASSERT_EQUAL_STRING("Cr\xC3\xA9puscule", summary.label("dusk", "Dusk"));
 }
 
+/** The screens' blocks (weather, nights, targets, planets, Moon, upcoming) are read; nulls stay
+ * unknown and an entry with an unreadable date is left out. */
+void test_screen_blocks_read() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(read_fixture(), summary)));
+
+    TEST_ASSERT_EQUAL_UINT(2, summary.weather.size());
+    TEST_ASSERT_EQUAL_STRING("21:00", summary.weather[0].t.c_str());
+    TEST_ASSERT_EQUAL(12, summary.weather[0].clouds_pct.value());
+    TEST_ASSERT_EQUAL_FLOAT(4.5f, summary.weather[0].temp_c.value());
+    TEST_ASSERT_EQUAL_FLOAT(2.1f, summary.weather[0].dew_point_c.value());
+    TEST_ASSERT_EQUAL(10, summary.weather[0].precip_pct.value());
+    TEST_ASSERT_EQUAL_FLOAT(8.0f, summary.weather[0].wind_kmh.value());
+    TEST_ASSERT_TRUE(summary.weather[0].night);
+    TEST_ASSERT_FALSE(summary.weather[1].clouds_pct.has_value());
+    TEST_ASSERT_FALSE(summary.weather[1].wind_kmh.has_value());
+
+    TEST_ASSERT_EQUAL_UINT(1, summary.nights.size());
+    TEST_ASSERT_EQUAL_STRING("2026-12-10", summary.nights[0].day.date.c_str());
+    TEST_ASSERT_EQUAL_STRING("jeu. 10", summary.nights[0].day.day.c_str());
+    TEST_ASSERT_EQUAL(80, summary.nights[0].dark_score.value());
+    TEST_ASSERT_EQUAL_FLOAT(4.8f, summary.nights[0].dark_h.value());
+    TEST_ASSERT_EQUAL(70, summary.nights[0].moon_pct.value());
+
+    TEST_ASSERT_EQUAL_UINT(2, summary.targets.size());
+    TEST_ASSERT_EQUAL_STRING("M 42", summary.targets[0].name.c_str());
+    TEST_ASSERT_EQUAL_STRING("nebula", summary.targets[0].type.c_str());
+    TEST_ASSERT_EQUAL_STRING("Orion", summary.targets[0].constellation.c_str());
+    TEST_ASSERT_EQUAL_FLOAT(4.0f, summary.targets[0].magnitude.value());
+    TEST_ASSERT_EQUAL(52, summary.targets[0].max_alt.value());
+    TEST_ASSERT_EQUAL_STRING("23:40", summary.targets[0].best_time.c_str());
+    TEST_ASSERT_TRUE(summary.targets[1].constellation.empty());
+    TEST_ASSERT_FALSE(summary.targets[1].magnitude.has_value());
+    TEST_ASSERT_TRUE(summary.targets[1].best_time.empty());
+
+    TEST_ASSERT_EQUAL_UINT(1, summary.planets.size());
+    TEST_ASSERT_EQUAL_STRING("jupiter", summary.planets[0].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("00:02", summary.planets[0].transit.c_str());
+    TEST_ASSERT_EQUAL_FLOAT(-2.7f, summary.planets[0].magnitude.value());
+
+    TEST_ASSERT_TRUE(summary.moon_waxing.value());
+    TEST_ASSERT_EQUAL_STRING("2026-12-20", summary.next_new_moon->date.c_str());
+    TEST_ASSERT_EQUAL_STRING("dim. 3", summary.next_full_moon->day.c_str());
+
+    TEST_ASSERT_EQUAL_UINT(2, summary.upcoming.size());
+    TEST_ASSERT_EQUAL_STRING("meteor_shower", summary.upcoming[0].kind.c_str());
+    TEST_ASSERT_EQUAL_INT(as_int(mad::Importance::High), as_int(summary.upcoming[0].importance));
+    TEST_ASSERT_TRUE(summary.upcoming[1].t.empty());
+
+    TEST_ASSERT_EQUAL(20, summary.display->carousel_s.value());
+}
+
+/** An older server sends none of the screens' blocks: they stay empty. */
+void test_screen_blocks_absent() {
+    Summary summary;
+    TEST_ASSERT_EQUAL_INT(
+        as_int(ParseError::None),
+        as_int(parse(R"({"api": 1, "night": {"moon": {"phase_pct": 40, "waxing": null,
+                         "next_new": null, "next_full": {"date": "soon"}}}})",
+                     summary)));
+    TEST_ASSERT_TRUE(summary.weather.empty());
+    TEST_ASSERT_TRUE(summary.nights.empty());
+    TEST_ASSERT_TRUE(summary.targets.empty());
+    TEST_ASSERT_TRUE(summary.planets.empty());
+    TEST_ASSERT_TRUE(summary.upcoming.empty());
+    TEST_ASSERT_FALSE(summary.moon_waxing.has_value());
+    TEST_ASSERT_FALSE(summary.next_new_moon.has_value());
+    TEST_ASSERT_FALSE(summary.next_full_moon.has_value());
+}
+
 /** Nulls stay unknown: a stale server cache sends every "now" field as null. */
 void test_null_values_stay_unknown() {
     Summary summary;
@@ -199,6 +269,24 @@ void test_display_rotation() {
     TEST_ASSERT_EQUAL_INT(0, summary.display->rotation);
 }
 
+/** The carousel interval is read when valid; null or missing means the carousel is off. */
+void test_display_carousel() {
+    Summary summary;
+    std::string json =
+        R"({"api": 1, "display": {"brightness_pct": 80, "dim": null, "carousel": {"interval_s": 20}}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_TRUE(summary.display->carousel_s.has_value());
+    TEST_ASSERT_EQUAL_INT(20, *summary.display->carousel_s);
+
+    json = R"({"api": 1, "display": {"brightness_pct": 80, "dim": null, "carousel": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_FALSE(summary.display->carousel_s.has_value());
+
+    json = R"({"api": 1, "display": {"brightness_pct": 80, "dim": null}})";
+    TEST_ASSERT_EQUAL_INT(as_int(ParseError::None), as_int(parse(json, summary)));
+    TEST_ASSERT_FALSE(summary.display->carousel_s.has_value());
+}
+
 /** A null dim means no dimming; a missing block means firmware defaults. */
 void test_display_settings_optional_parts() {
     Summary summary;
@@ -228,6 +316,10 @@ void test_display_settings_invalid() {
         R"({"api": 1, "display": "bright"})",
         R"({"api": 1, "display": {"brightness_pct": 80, "rotation": 45}})",
         R"({"api": 1, "display": {"brightness_pct": 80, "rotation": "90"}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "carousel": {"interval_s": 9}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "carousel": {"interval_s": 301}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "carousel": {}}})",
+        R"({"api": 1, "display": {"brightness_pct": 80, "carousel": true}})",
     };
     for (const char* json : cases) {
         Summary summary;
@@ -397,6 +489,9 @@ int main() {
     RUN_TEST(test_display_settings_read);
     RUN_TEST(test_display_settings_optional_parts);
     RUN_TEST(test_display_rotation);
+    RUN_TEST(test_display_carousel);
+    RUN_TEST(test_screen_blocks_read);
+    RUN_TEST(test_screen_blocks_absent);
     RUN_TEST(test_display_settings_invalid);
     RUN_TEST(test_night_blocks_read);
     RUN_TEST(test_rotation_read);

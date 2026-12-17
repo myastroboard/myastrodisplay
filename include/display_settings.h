@@ -4,6 +4,8 @@
 // Contract: brightness values are integers from 5 to 100; dimming times are "HH:MM", 24 h, in the
 // main location's timezone; the window may cross midnight, start inclusive, end exclusive.
 // Rotation is a clockwise turn of the picture, 0, 90, 180 or 270; touch turns with it.
+// The carousel, when on, moves to the next screen every interval (10 to 300 s) while nobody
+// touches the screen.
 #pragma once
 
 #include <optional>
@@ -15,6 +17,8 @@ constexpr int kDefaultBrightnessPct = 80;
 constexpr int kMinBrightnessPct = 5;
 constexpr int kMaxBrightnessPct = 100;
 constexpr int kDefaultRotation = 0;
+constexpr int kMinCarouselS = 10;
+constexpr int kMaxCarouselS = 300;
 
 struct DimWindow {
     int start_min = 0;  // Minutes after midnight, inclusive.
@@ -26,6 +30,7 @@ struct DisplaySettings {
     int brightness_pct = kDefaultBrightnessPct;
     std::optional<DimWindow> dim;
     int rotation = kDefaultRotation;
+    std::optional<int> carousel_s;  // Empty: the carousel is off (default).
 };
 
 // "22:05" -> 1325. Empty for anything that is not a valid 24 h time.

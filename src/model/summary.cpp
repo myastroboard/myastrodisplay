@@ -39,6 +39,11 @@ std::string str(JsonVariantConst value) {
 constexpr std::size_t kMaxHourly = 24;
 constexpr std::size_t kMaxRotation = 4;
 constexpr std::size_t kMaxEvents = 6;
+constexpr std::size_t kMaxWeather = 12;
+constexpr std::size_t kMaxNights = 7;
+constexpr std::size_t kMaxTargets = 5;
+constexpr std::size_t kMaxPlanets = 8;
+constexpr std::size_t kMaxUpcoming = 5;
 
 Verdict parse_verdict(JsonVariantConst value);
 
@@ -129,6 +134,105 @@ Importance parse_importance(const std::string& value) {
     return Importance::Low;
 }
 
+// A date the firmware cannot read is no date: nothing.
+std::optional<DayRef> parse_day(JsonVariantConst value) {
+    DayRef day{str(value["date"]), str(value["day"])};
+    if (!parse_iso_date(day.date)) {
+        return std::nullopt;
+    }
+    return day;
+}
+
+std::optional<bool> opt_bool(JsonVariantConst value) {
+    if (value.is<bool>()) {
+        return value.as<bool>();
+    }
+    return std::nullopt;
+}
+
+// Reads up to max entries of a list with read(entry, out), which returns false to skip one.
+template <typename T, typename Read>
+std::vector<T> parse_list(JsonVariantConst list, std::size_t max, Read read) {
+    std::vector<T> out;
+    for (JsonObjectConst entry : list.as<JsonArrayConst>()) {
+        if (out.size() == max) {
+            break;
+        }
+        T item;
+        if (!entry.isNull() && read(entry, item)) {
+            out.push_back(std::move(item));
+        }
+    }
+    return out;
+}
+
+void parse_new_blocks(JsonObjectConst root, Summary& parsed) {
+    parsed.weather = parse_list<WeatherHour>(root["weather"], kMaxWeather,
+                                             [](JsonObjectConst e, WeatherHour& h) {
+                                                 h.t = str(e["t"]);
+                                                 h.clouds_pct = opt_int(e["clouds_pct"]);
+                                                 h.temp_c = opt_float(e["temp_c"]);
+                                                 h.dew_point_c = opt_float(e["dew_point_c"]);
+                                                 h.precip_pct = opt_int(e["precip_pct"]);
+                                                 h.wind_kmh = opt_float(e["wind_kmh"]);
+                                                 h.night = e["night"] == true;
+                                                 return true;
+                                             });
+    parsed.nights =
+        parse_list<DarkNight>(root["nights"], kMaxNights, [](JsonObjectConst e, DarkNight& n) {
+            const std::optional<DayRef> day = parse_day(e);
+            if (!day) {
+                return false;
+            }
+            n.day = *day;
+            n.dark_score = opt_int(e["dark_score"]);
+            n.dark_h = opt_float(e["dark_h"]);
+            n.moon_pct = opt_int(e["moon_pct"]);
+            return true;
+        });
+    parsed.targets =
+        parse_list<Target>(root["targets"], kMaxTargets, [](JsonObjectConst e, Target& t) {
+            t.name = str(e["name"]);
+            t.type = str(e["type"]);
+            t.type_label = str(e["type_label"]);
+            t.constellation = str(e["constellation"]);
+            t.magnitude = opt_float(e["magnitude"]);
+            t.max_alt = opt_int(e["max_alt"]);
+            t.best_time = str(e["best_time"]);
+            return !t.name.empty();
+        });
+    parsed.planets =
+        parse_list<Planet>(root["planets"], kMaxPlanets, [](JsonObjectConst e, Planet& p) {
+            p.name = str(e["name"]);
+            p.key = str(e["key"]);
+            p.rise = str(e["rise"]);
+            p.transit = str(e["transit"]);
+            p.set = str(e["set"]);
+            p.best_time = str(e["best_time"]);
+            p.max_alt = opt_int(e["max_alt"]);
+            p.magnitude = opt_float(e["magnitude"]);
+            return !p.name.empty();
+        });
+    parsed.upcoming = parse_list<UpcomingEvent>(
+        root["upcoming"], kMaxUpcoming, [](JsonObjectConst e, UpcomingEvent& u) {
+            const std::optional<DayRef> day = parse_day(e);
+            if (!day) {
+                return false;
+            }
+            u.day = *day;
+            u.t = str(e["t"]);
+            u.kind = str(e["kind"]);
+            u.title = str(e["title"]);
+            u.importance = parse_importance(str(e["importance"]));
+            return true;
+        });
+
+    JsonObjectConst moon = root["night"]["moon"];
+    parsed.moon_waxing = opt_bool(moon["waxing"]);
+    parsed.next_new_moon = parse_day(moon["next_new"]);
+    parsed.next_full_moon = parse_day(moon["next_full"]);
+}
+
 // A plan in a state the firmware does not know is not shown: no guessed state.
 std::optional<Plan> parse_plan(JsonVariantConst value) {
     JsonObjectConst block = value.as<JsonObjectConst>();
@@ -184,7 +288,7 @@ std::optional<int> brightness(JsonVariantConst value) {
 }
 
 // The "display" block, all or nothing: a part the firmware cannot read means firmware defaults,
-// never a guessed value. A null "dim" is valid (no dimming).
+// never a guessed value. A null "dim" is valid (no dimming), a null "carousel" too (off).
 std::optional<DisplaySettings> parse_display(JsonVariantConst value) {
     JsonObjectConst block = value.as<JsonObjectConst>();
     if (block.isNull()) {
@@ -215,6 +319,15 @@ std::optional<DisplaySettings> parse_display(JsonVariantConst value) {
             return std::nullopt;
         }
         settings.rotation = *degrees;
+    }
+
+    JsonVariantConst carousel = block["carousel"];
+    if (!carousel.isNull()) {  // Missing or null: off.
+        const std::optional<int> interval = opt_int(carousel["interval_s"]);
+        if (!interval || *interval < kMinCarouselS || *interval > kMaxCarouselS) {
+            return std::nullopt;
+        }
+        settings.carousel_s = *interval;
     }
     return settings;
 }
@@ -281,6 +394,7 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
         event.alert_min = opt_int(item["alert_min"]);
         parsed.events.push_back(std::move(event));
     }
+    parse_new_blocks(root, parsed);
     parsed.plan = parse_plan(root["plan"]);
     parsed.sky_track = parse_sky_track(root["sky_track"]);
 

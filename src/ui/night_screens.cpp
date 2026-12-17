@@ -46,14 +46,6 @@ int32_t bar_x(std::size_t i) {
     return first_slot + static_cast<int32_t>(i) * kBarSlot + (kBarSlot - kBarWidth) / 2;
 }
 
-lv_obj_t* make_rect(lv_obj_t* parent) {
-    lv_obj_t* rect = lv_obj_create(parent);
-    lv_obj_remove_style_all(rect);
-    lv_obj_set_style_bg_opa(rect, LV_OPA_COVER, 0);
-    lv_obj_set_clickable(rect, false);
-    return rect;
-}
-
 void create_hourly() {
     Hourly& h = g_hourly;
     h.screen = make_screen(kColorBackground);

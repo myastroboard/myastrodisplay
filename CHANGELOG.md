@@ -8,6 +8,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
+- None.
+
+### Fixes
+
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.4.0 (2026-12-17)
+
+### Features
+
 - Six new screens, each shown only when MyAstroBoard sends its data: *Next hours* (weather, dew
   risk), *Next nights* (darkness), *Moon*, *Targets* (SkyTonight), *Planets* and *Coming up* (README).
 - Carousel: the screens follow one another by themselves, turned on per screen in MyAstroBoard.

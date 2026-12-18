@@ -7,6 +7,8 @@
 
 #include "fonts.h"
 #include "format.h"
+#include "moon_phase.h"
+#include "moon_texture.h"
 #include "ui_style.h"
 
 namespace mad {
@@ -231,19 +233,22 @@ void create_nights() {
 
 // --- Moon -------------------------------------------------------------------------------------
 
-constexpr int32_t kMoonSize = 92;
+constexpr int32_t kMoonSize = kMoonTextureSize;
 constexpr int32_t kMoonTop = 30;
-constexpr uint32_t kColorMoonShadow = 0x1C2433;  // The dark side, a little lighter than the sky.
+constexpr int32_t kNextTop = 182;
+constexpr int32_t kNextLine = 18;
+constexpr int32_t kNextWidth = kContentWidth / 2;
+constexpr float kMoonShadow = 0.7F;  // How much the dark side is darkened, as on MyAstroBoard.
 
 struct MoonWidgets {
     lv_obj_t* screen = nullptr;
     lv_obj_t* title = nullptr;
-    lv_obj_t* disc = nullptr;    // The lit Moon, clipping its shadow.
-    lv_obj_t* shadow = nullptr;  // Slides across the disc with the phase.
+    lv_obj_t* canvas = nullptr;  // The Moon at its phase.
     lv_obj_t* phase = nullptr;
     lv_obj_t* rise_set = nullptr;
-    lv_obj_t* names[2] = {};
-    lv_obj_t* whens[2] = {};
+    lv_obj_t* names[2] = {};  // The next new and full Moons, a column each.
+    lv_obj_t* days[2] = {};
+    lv_obj_t* countdowns[2] = {};
 };
 
 MoonWidgets g_moon;
@@ -254,33 +259,61 @@ void create_moon() {
     m.title = make_label(m.screen, &mad_font_14, kContentWidth, kColorMuted);
     lv_obj_align(m.title, LV_ALIGN_TOP_MID, 0, 8);
 
-    m.disc = make_disc(m.screen, kMoonSize, kColorMoon);
-    lv_obj_set_pos(m.disc, (kWidth - kMoonSize) / 2, kMoonTop);
-    lv_obj_set_style_clip_corner(m.disc, true, 0);
-    lv_obj_set_style_shadow_width(m.disc, 18, 0);
-    lv_obj_set_style_shadow_color(m.disc, lv_color_hex(0x9098A8), 0);
-    lv_obj_set_style_shadow_opa(m.disc, LV_OPA_40, 0);
-    m.shadow = make_disc(m.disc, kMoonSize, kColorMoonShadow);
+    // The glow around the Moon, from a disc hidden behind it.
+    lv_obj_t* glow = make_disc(m.screen, kMoonSize, kColorBackground);
+    lv_obj_set_pos(glow, (kWidth - kMoonSize) / 2, kMoonTop);
+    lv_obj_set_style_shadow_width(glow, 18, 0);
+    lv_obj_set_style_shadow_color(glow, lv_color_hex(0x9098A8), 0);
+    lv_obj_set_style_shadow_opa(glow, LV_OPA_40, 0);
+    m.canvas = lv_canvas_create(m.screen);
+    lv_obj_set_pos(m.canvas, (kWidth - kMoonSize) / 2, kMoonTop);
+    lv_draw_buf_t* pixels =
+        lv_draw_buf_create(kMoonSize, kMoonSize, LV_COLOR_FORMAT_ARGB8888, LV_STRIDE_AUTO);
+    if (pixels != nullptr) {
+        lv_canvas_set_draw_buf(m.canvas, pixels);
+    }
 
     m.phase = make_label(m.screen, &mad_font_20, kContentWidth, kColorText);
     lv_obj_align(m.phase, LV_ALIGN_TOP_MID, 0, kMoonTop + kMoonSize + 10);
     m.rise_set = make_label(m.screen, &mad_font_14, kContentWidth, kColorMuted);
     lv_obj_align(m.rise_set, LV_ALIGN_TOP_MID, 0, kMoonTop + kMoonSize + 36);
     for (int i = 0; i < 2; ++i) {
-        const int32_t y = 186 + i * 22;
-        m.names[i] = make_left_label(m.screen, &mad_font_14, 104, kColorMuted);
-        lv_obj_set_pos(m.names[i], kMargin, y);
-        m.whens[i] = make_right_label(m.screen, &mad_font_14, kContentWidth - 104, kColorText);
-        lv_obj_set_pos(m.whens[i], kMargin + 104, y);
+        // Stacked: in French, the name, the day and the countdown do not fit on one line.
+        const int32_t x = kMargin + i * kNextWidth;
+        m.names[i] = make_label(m.screen, &mad_font_14, kNextWidth, kColorMuted);
+        lv_obj_set_pos(m.names[i], x, kNextTop);
+        m.days[i] = make_label(m.screen, &mad_font_14, kNextWidth, kColorText);
+        lv_obj_set_pos(m.days[i], x, kNextTop + kNextLine);
+        m.countdowns[i] = make_label(m.screen, &mad_font_14, kNextWidth, kColorText);
+        lv_obj_set_pos(m.countdowns[i], x, kNextTop + 2 * kNextLine);
     }
 }
 
-// The shadow's offset for an illumination: none at new Moon (covered), the full diameter at full
-// Moon (clear of the disc); to the left while waxing (the lit side is on the right, as seen from
-// the northern hemisphere), to the right while waning.
-int32_t shadow_offset(int phase_pct, bool waxing) {
-    const int32_t offset = kMoonSize * std::clamp(phase_pct, 0, 100) / 100;
-    return waxing ? -offset : offset;
+// Draws the Moon's texture, its unlit part darkened. Without the direction, the place of the
+// shadow would be a guess: the whole disc, dimmed to the phase.
+void draw_moon(lv_obj_t* canvas, int phase_pct, std::optional<bool> waxing) {
+    lv_draw_buf_t* pixels = lv_canvas_get_draw_buf(canvas);
+    if (pixels == nullptr) {
+        return;
+    }
+    constexpr float kPixel = 2.0F / kMoonSize;  // The disc has a radius of 1.
+    const float dimmed = static_cast<float>(std::clamp(phase_pct, 0, 100)) / 100.0F;
+    const uint8_t* texture = kMoonTexture;
+    for (int32_t row = 0; row < kMoonSize; ++row) {
+        auto* out = static_cast<lv_color32_t*>(lv_draw_buf_goto_xy(pixels, 0, row));
+        const float y = (static_cast<float>(row) + 0.5F) * kPixel - 1.0F;
+        for (int32_t column = 0; column < kMoonSize; ++column, texture += 3) {
+            const float x = (static_cast<float>(column) + 0.5F) * kPixel - 1.0F;
+            const float lit = waxing ? moon_lit(x, y, phase_pct, *waxing, kPixel) : dimmed;
+            const float light = 1.0F - kMoonShadow * (1.0F - lit);
+            out[column].red = static_cast<uint8_t>(static_cast<float>(texture[0]) * light);
+            out[column].green = static_cast<uint8_t>(static_cast<float>(texture[1]) * light);
+            out[column].blue = static_cast<uint8_t>(static_cast<float>(texture[2]) * light);
+            out[column].alpha = static_cast<uint8_t>(255.0F * moon_disc_coverage(x, y, kPixel));
+        }
+    }
+    lv_draw_buf_flush_cache(pixels, nullptr);
+    lv_obj_invalidate(canvas);
 }
 
 }  // namespace
@@ -393,15 +426,7 @@ void moon_screen_update(const Summary& summary, std::optional<int64_t> today) {
     MoonWidgets& m = g_moon;
     lv_label_set_text(m.title, summary.label("moon", "Moon"));
 
-    // Without the direction the drawing would be a guess: the whole disc, dimmed to the phase.
-    const int phase = summary.moon_phase_pct.value_or(0);
-    lv_obj_set_hidden(m.shadow, !summary.moon_waxing);
-    if (summary.moon_waxing) {
-        lv_obj_set_x(m.shadow, shadow_offset(phase, *summary.moon_waxing));
-        lv_obj_set_style_bg_opa(m.disc, LV_OPA_COVER, 0);
-    } else {
-        lv_obj_set_style_bg_opa(m.disc, static_cast<lv_opa_t>(40 + phase * 215 / 100), 0);
-    }
+    draw_moon(m.canvas, summary.moon_phase_pct.value_or(0), summary.moon_waxing);
 
     std::string text = format_percent(summary.moon_phase_pct);
     if (summary.moon_waxing) {
@@ -430,13 +455,14 @@ void moon_screen_update(const Summary& summary, std::optional<int64_t> today) {
     for (int i = 0; i < 2; ++i) {
         const std::optional<DayRef>& day = *rows[i].day;
         lv_obj_set_hidden(m.names[i], !day);
-        lv_obj_set_hidden(m.whens[i], !day);
+        lv_obj_set_hidden(m.days[i], !day);
+        lv_obj_set_hidden(m.countdowns[i], !day);
         if (!day) {
             continue;
         }
         lv_label_set_text(m.names[i], rows[i].name);
-        const std::string when = day->day + "  " + format_in_days(today, day->date, summary);
-        lv_label_set_text(m.whens[i], when.c_str());
+        lv_label_set_text(m.days[i], day->day.c_str());
+        lv_label_set_text(m.countdowns[i], format_in_days(today, day->date, summary).c_str());
     }
 }
 

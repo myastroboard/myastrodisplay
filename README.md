@@ -125,7 +125,8 @@ pio test -e native           # host tests, needs g++ on the PATH
 ```
 
 The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OFL 1.1) by
-`node scripts/gen_fonts.mjs` (Node.js). Pin assignments, with their Waveshare sources, are in
+`node scripts/gen_fonts.mjs` (Node.js), the Moon in `src/images/` from MyAstroBoard's texture
+(`assets/moon/`) by `node scripts/gen_moon.mjs`. Pin assignments, with their Waveshare sources, are in
 `include/board.h`.
 
 Setup, checks and how dependencies are updated: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -164,7 +165,8 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `src/`, `include/` | Firmware (PlatformIO, Arduino-ESP32 + LVGL 9) | AGPL-3.0 |
 | `partitions.csv` | Flash layout: two OTA slots with rollback | AGPL-3.0 |
 | `assets/fonts/` | Montserrat TTF files the firmware fonts are generated from | SIL OFL 1.1 |
-| `scripts/` | Developer scripts (font generation) | AGPL-3.0 |
+| `assets/moon/` | Moon texture of the *Moon* screen, copied from MyAstroBoard | AGPL-3.0 |
+| `scripts/` | Developer scripts (font and Moon image generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
 | `enclosure/` | 3D-printed "lunar pebble" enclosure: multicolor 3MF, STL (plain variant included), STEP, parametric Python source | CC BY-SA 4.0 |
 | `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/), [privacy](docs/PRIVACY.md) | AGPL-3.0 |

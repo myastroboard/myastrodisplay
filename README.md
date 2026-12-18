@@ -165,7 +165,7 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `src/`, `include/` | Firmware (PlatformIO, Arduino-ESP32 + LVGL 9) | AGPL-3.0 |
 | `partitions.csv` | Flash layout: two OTA slots with rollback | AGPL-3.0 |
 | `assets/fonts/` | Montserrat TTF files the firmware fonts are generated from | SIL OFL 1.1 |
-| `assets/moon/` | Moon texture of the *Moon* screen, copied from MyAstroBoard | AGPL-3.0 |
+| `assets/moon/` | Moon texture of the *Moon* screen, copied from MyAstroBoard: cropped from NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) colour map | NASA's Scientific Visualization Studio, [not copyrighted in the US](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
 | `scripts/` | Developer scripts (font and Moon image generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
 | `enclosure/` | 3D-printed "lunar pebble" enclosure: multicolor 3MF, STL (plain variant included), STEP, parametric Python source | CC BY-SA 4.0 |

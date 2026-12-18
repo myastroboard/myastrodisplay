@@ -12,7 +12,9 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
-- None.
+- *Moon* screen: the phase has its true shape, on the same Moon texture as MyAstroBoard (the shadow
+  was a shifted disc, wrong at every phase but new and full).
+- *Moon* screen: the names of the next new and full Moons are no longer cut short in French.
 
 ### Breaking changes
 

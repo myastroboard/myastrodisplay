@@ -32,7 +32,8 @@ next phases, `display.carousel`; MyAstroBoard docs/MYASTRODISPLAY_API.md).
     score (two hours or more of moonless astronomical night).
 - **The Moon** is drawn lit on the right while waxing, as seen from the northern hemisphere: the
   summary carries no coordinates (privacy), so the hemisphere is unknown. Without `waxing` the
-  disc is drawn whole, dimmed to its illumination, rather than guessing a side.
+  disc is drawn whole, dimmed to its illumination, rather than guessing a side. The texture, the
+  terminator (half an ellipse) and the shadow are those of MyAstroBoard (`createMoonPhaseSvg`).
 - **"in n days"** is counted by the firmware from its local date (`clock_local_day()`), so the
   countdowns move at midnight without a new summary.
 

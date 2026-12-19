@@ -12,6 +12,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixes
 
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.4.2 (2026-12-19)
+
+### Features
+
+- None.
+
+### Fixes
+
 - *Next nights* screen: "No dark night ahead" wraps on two lines instead of being cut short in French
   and other languages.
 

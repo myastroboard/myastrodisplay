@@ -192,6 +192,7 @@ struct NightsWidgets {
     lv_obj_t* next_label = nullptr;
     lv_obj_t* next_day = nullptr;
     lv_obj_t* next_detail = nullptr;
+    lv_obj_t* none = nullptr;  // In place of the three next_* lines, without a dark night.
     lv_obj_t* bars[kNightSlots] = {};
     lv_obj_t* moons[kNightSlots] = {};
     lv_obj_t* weekdays[kNightSlots] = {};
@@ -216,6 +217,11 @@ void create_nights() {
     lv_obj_align(n.next_day, LV_ALIGN_TOP_MID, 0, 46);
     n.next_detail = make_label(n.screen, &mad_font_14, kContentWidth, kColorMuted);
     lv_obj_align(n.next_detail, LV_ALIGN_TOP_MID, 0, 72);
+    // Wrapped on two lines: most translations are too long for one.
+    n.none = make_label(n.screen, &mad_font_20, kContentWidth, kColorText);
+    lv_label_set_long_mode(n.none, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_height(n.none, LV_SIZE_CONTENT);
+    lv_obj_align(n.none, LV_ALIGN_TOP_MID, 0, 36);
     for (std::size_t i = 0; i < kNightSlots; ++i) {
         const int32_t x = night_slot_x(i);
         n.bars[i] = make_rect(n.screen);
@@ -371,6 +377,10 @@ void nights_screen_update(const Summary& summary, std::optional<int64_t> today) 
     lv_label_set_text(n.title, summary.label("nights", "Next nights"));
 
     const std::optional<std::size_t> next = next_dark_night(summary.nights);
+    for (lv_obj_t* line : {n.next_label, n.next_day, n.next_detail}) {
+        lv_obj_set_hidden(line, !next);
+    }
+    lv_obj_set_hidden(n.none, next.has_value());
     if (next) {
         const DarkNight& night = summary.nights[*next];
         lv_label_set_text(n.next_label, summary.label("next_dark_night", "Next dark night"));
@@ -383,9 +393,7 @@ void nights_screen_update(const Summary& summary, std::optional<int64_t> today) 
                   format_percent(night.moon_pct);
         lv_label_set_text(n.next_detail, detail.c_str());
     } else {
-        lv_label_set_text(n.next_label, "");
-        lv_label_set_text(n.next_day, summary.label("no_dark_night", "No dark night ahead"));
-        lv_label_set_text(n.next_detail, "");
+        lv_label_set_text(n.none, summary.label("no_dark_night", "No dark night ahead"));
     }
 
     for (std::size_t i = 0; i < kNightSlots; ++i) {

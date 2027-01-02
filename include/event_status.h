@@ -41,6 +41,7 @@ enum class AnimationFamily {
     SolarEclipse,
     LunarEclipse,
     Moon,         // Moon phase, conjunction with the Moon.
+    Occultation,  // The Moon hiding a planet or a bright star.
     Conjunction,  // Two planets drawing close.
     Planet,       // Opposition, elongation, retrograde.
     Aurora,

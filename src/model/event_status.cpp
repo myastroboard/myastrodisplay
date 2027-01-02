@@ -51,6 +51,9 @@ AnimationFamily animation_family(const std::string& kind) {
     if (starts("moon_")) {
         return AnimationFamily::Moon;
     }
+    if (kind == "lunar_occultation") {
+        return AnimationFamily::Occultation;
+    }
     if (kind == "planetary_conjunction") {
         return AnimationFamily::Conjunction;
     }

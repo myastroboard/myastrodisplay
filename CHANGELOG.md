@@ -8,7 +8,8 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
-- None.
+- Events: a planet or a bright star hidden by the Moon has its own animation, the Moon sliding over it.
+  MyAstroBoard announces them from 1.11 on.
 
 ### Fixes
 

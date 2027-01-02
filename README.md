@@ -76,8 +76,9 @@ touch or a button pauses it for a minute. *Next hours*, *Next nights*, *Moon*, *
 *Planets*, *Coming up* and the carousel need a MyAstroBoard release that sends their data; with an
 older server they simply do not appear.
 
-Events show an animation drawn for their kind (satellite pass, transit, eclipse, aurora, meteors,
-comet, planet, Moon...): critical and high ones from their reminder, medium ones from their start.
+Events show an animation drawn for their kind (satellite pass, transit, eclipse, occultation,
+aurora, meteors, comet, planet, Moon...): critical and high ones from their reminder, medium ones
+from their start.
 It stays, with a live countdown, until the event is over (15 minutes after its start) or a tap
 closes it, which brings the next one due. A more important event, or one starting while another
 is only in its reminder, takes over the screen. A long press on *Tonight*

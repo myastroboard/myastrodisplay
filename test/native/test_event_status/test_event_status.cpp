@@ -81,6 +81,7 @@ void test_animation_family() {
     is(AnimationFamily::LunarEclipse, "lunar_eclipse");
     is(AnimationFamily::Moon, "moon_phase");
     is(AnimationFamily::Moon, "moon_conjunction");
+    is(AnimationFamily::Occultation, "lunar_occultation");
     is(AnimationFamily::Conjunction, "planetary_conjunction");
     is(AnimationFamily::Planet, "planetary_opposition");
     is(AnimationFamily::Planet, "planetary_elongation");

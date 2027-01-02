@@ -180,6 +180,16 @@ void moon(lv_obj_t* stage) {
     animate(star, {set_opa, 120, 255, 900, 0, true});
 }
 
+void occultation(lv_obj_t* stage) {
+    // The Moon slides over a planet or a star, which goes out at its edge and comes back on the
+    // other side. From right to left, the way the Moon moves seen from the northern hemisphere.
+    lv_obj_t* hidden = disc(stage, 8, 0xFFF4D6, kSize / 2, kStageHeight / 2 - 10);
+    glow(hidden, 0xFFE2A0, 10);
+    lv_obj_t* body = disc(stage, 88, 0xE8EAEE, kSize + 60, kStageHeight / 2);
+    glow(body, 0x9098A8, 16);
+    animate(body, {set_x, kSize + 16, -88 - 16, 9000, 0, false, 600});
+}
+
 void planet(lv_obj_t* stage) {
     lv_obj_t* ring = lv_obj_create(stage);
     lv_obj_remove_style_all(ring);
@@ -421,6 +431,9 @@ void event_animation_play(const std::string& kind, Importance importance, const 
             break;
         case AnimationFamily::Moon:
             moon(stage);
+            break;
+        case AnimationFamily::Occultation:
+            occultation(stage);
             break;
         case AnimationFamily::Conjunction:
             conjunction(stage);

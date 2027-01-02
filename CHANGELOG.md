@@ -8,6 +8,20 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Features
 
+- None.
+
+### Fixes
+
+- None.
+
+### Breaking changes
+
+- None.
+
+## 0.5.0 (2027-01-02)
+
+### Features
+
 - Events: a planet or a bright star hidden by the Moon has its own animation, the Moon sliding over it.
   MyAstroBoard announces them from 1.11 on.
 - Event animations: the real Moon, with its phases and its copper eclipse, and each planet as MyAstroBoard draws it,

@@ -7,9 +7,12 @@
 
 #include <lvgl.h>
 
+#include <algorithm>
 #include <cstdint>
 
 #include "fonts.h"
+#include "moon_canvas.h"
+#include "planet_images.h"
 #include "ui_style.h"
 
 namespace mad {
@@ -48,6 +51,63 @@ void glow(lv_obj_t* obj, uint32_t color, int32_t width) {
     lv_obj_set_style_shadow_width(obj, width, 0);
     lv_obj_set_style_shadow_color(obj, lv_color_hex(color), 0);
     lv_obj_set_style_shadow_opa(obj, LV_OPA_70, 0);
+}
+
+// A picture with a glow behind it, in a transparent box that moves as one. The glow fits in the
+// box, so that nothing is left behind when it moves.
+struct Body {
+    lv_obj_t* box;
+    lv_obj_t* halo;
+    int32_t half;  // Half the side of the box.
+};
+
+// Centred on x, y; the picture is for the caller to add, centred in the box. globe is the diameter
+// the glow starts from.
+Body make_body(lv_obj_t* stage, int32_t picture, int32_t globe, uint32_t color, int32_t width,
+               int32_t x, int32_t y) {
+    Body body;
+    // LVGL spreads half the shadow's width outwards.
+    body.half = (std::max(picture, globe + width) + 3) / 2;
+    body.box = lv_obj_create(stage);
+    lv_obj_remove_style_all(body.box);
+    lv_obj_set_size(body.box, 2 * body.half, 2 * body.half);
+    lv_obj_set_pos(body.box, x - body.half, y - body.half);
+    lv_obj_set_clickable(body.box, false);
+    // A little smaller than the picture: its edge must not show around it.
+    const int32_t size = (globe - 2) / 2 * 2;
+    body.halo = disc(body.box, size, kNightSky, body.half, body.half);
+    glow(body.halo, color, width);
+    return body;
+}
+
+Body make_planet(lv_obj_t* stage, const PlanetImage& planet, int32_t glow_width, int32_t x,
+                 int32_t y) {
+    const int32_t picture = std::max<int32_t>(planet.image.header.w, planet.image.header.h);
+    const Body body = make_body(stage, picture, planet.globe, planet.color, glow_width, x, y);
+    lv_obj_t* image = lv_image_create(body.box);
+    lv_image_set_src(image, &planet.image);
+    lv_obj_center(image);
+    return body;
+}
+
+// The full Moon; canvas, if asked for, to draw it again at another phase.
+Body make_moon(lv_obj_t* stage, uint32_t color, int32_t glow_width, int32_t x, int32_t y,
+               lv_obj_t** canvas = nullptr) {
+    const Body body = make_body(stage, kMoonCanvasSize, kMoonCanvasSize, color, glow_width, x, y);
+    lv_obj_t* moon = moon_canvas_create(body.box);
+    lv_obj_center(moon);
+    moon_canvas_draw(moon, 100, true);
+    if (canvas != nullptr) {
+        *canvas = moon;
+    }
+    return body;
+}
+
+// A bright star, or a planet the firmware has no picture of.
+lv_obj_t* make_star(lv_obj_t* stage, int32_t x, int32_t y) {
+    lv_obj_t* star = disc(stage, 8, 0xFFF4D6, x, y);
+    glow(star, 0xFFE2A0, 10);
+    return star;
 }
 
 struct Motion {
@@ -95,11 +155,20 @@ void arc_exec(void* var, int32_t x) {
     lv_obj_set_pos(obj, x - lv_obj_get_width(obj) / 2, y - lv_obj_get_height(obj) / 2);
 }
 
+void set_glow(void* obj, int32_t v) {
+    lv_obj_set_style_shadow_opa(static_cast<lv_obj_t*>(obj), static_cast<lv_opa_t>(v), 0);
+}
+
 // Lunar eclipse: from the grey of the full Moon (0) to the copper of totality (255).
 void blood_moon_exec(void* var, int32_t v) {
-    const lv_color_t color =
-        lv_color_mix(lv_color_hex(0x9C3A1E), lv_color_hex(0xD8DCE2), static_cast<uint8_t>(v));
-    lv_obj_set_style_bg_color(static_cast<lv_obj_t*>(var), color, 0);
+    moon_canvas_draw(static_cast<lv_obj_t*>(var), 100, true, static_cast<uint8_t>(v));
+}
+
+// The Moon's phase from its angle to the Sun: 0 new, 180 full.
+void phase_exec(void* var, int32_t degrees) {
+    const int32_t lit_pct =
+        50 * (LV_TRIGO_SIN_MAX - lv_trigo_cos(static_cast<int16_t>(degrees))) / LV_TRIGO_SIN_MAX;
+    moon_canvas_draw(static_cast<lv_obj_t*>(var), static_cast<int>(lit_pct), degrees < 180);
 }
 
 // An expanding ring that fades: grows from 16 to 160 px around the stage centre.
@@ -147,8 +216,11 @@ void satellite(lv_obj_t* stage) {
 }
 
 void transit(lv_obj_t* stage, bool solar) {
-    lv_obj_t* body = disc(stage, 96, solar ? 0xFFC447 : 0xD8DCE2, kSize / 2, kStageHeight / 2);
-    glow(body, solar ? 0xFF9A1F : 0x8090A0, solar ? 30 : 14);
+    if (solar) {
+        glow(disc(stage, 96, 0xFFC447, kSize / 2, kStageHeight / 2), 0xFF9A1F, 30);
+    } else {
+        make_moon(stage, 0x8090A0, 14, kSize / 2, kStageHeight / 2);
+    }
     // The station's silhouette crosses the disc in about a second, as it does in the sky.
     lv_obj_t* station = shape(stage, 12, 5, 0x05070C, false);
     lv_obj_set_y(station, kStageHeight / 2 - 3);
@@ -163,34 +235,55 @@ void solar_eclipse(lv_obj_t* stage) {
 }
 
 void lunar_eclipse(lv_obj_t* stage) {
-    lv_obj_t* moon = disc(stage, 96, 0xD8DCE2, kSize / 2, kStageHeight / 2);
-    glow(moon, 0x6A2414, 20);
-    animate(moon, {blood_moon_exec, 0, 255, 3500, 0, true, 500});
+    lv_obj_t* canvas = nullptr;
+    make_moon(stage, 0x6A2414, 20, kSize / 2, kStageHeight / 2, &canvas);
+    animate(canvas, {blood_moon_exec, 0, 255, 3500, 0, true, 500});
 }
 
-void moon(lv_obj_t* stage) {
-    lv_obj_t* body = disc(stage, 88, 0xE8EAEE, kSize / 2, kStageHeight / 2);
-    glow(body, 0x9098A8, 16);
-    // The shadow sweeping across: the phases, in a few seconds.
-    lv_obj_t* shadow = disc(stage, 90, kNightSky, kSize / 2 - 90, kStageHeight / 2);
-    animate(shadow, {set_x, kSize / 2 - 45 - 95, kSize / 2 - 45 + 95, 5000, 0, true});
+using Planets = std::vector<const PlanetImage*>;
+
+void moon(lv_obj_t* stage, const Planets& planets) {
+    lv_obj_t* canvas = nullptr;
+    make_moon(stage, 0x9098A8, 16, kSize / 2, kStageHeight / 2, &canvas);
+    // The phases of a whole month, in a few seconds.
+    lv_anim_t anim;
+    lv_anim_init(&anim);
+    lv_anim_set_var(&anim, canvas);
+    lv_anim_set_exec_cb(&anim, phase_exec);
+    lv_anim_set_values(&anim, 0, 359);
+    lv_anim_set_duration(&anim, 10000);
+    lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&anim);  // Linear path: a seamless loop.
     // A companion star or planet beside it (conjunctions).
-    lv_obj_t* star = disc(stage, 8, 0xFFF4D6, kSize / 2 + 78, kStageHeight / 2 - 40);
-    glow(star, 0xFFE2A0, 10);
-    animate(star, {set_opa, 120, 255, 900, 0, true});
+    constexpr int32_t kX = kSize / 2 + 78;
+    constexpr int32_t kY = kStageHeight / 2 - 40;
+    if (planets.empty()) {
+        animate(make_star(stage, kX, kY), {set_opa, 120, 255, 900, 0, true});
+    } else {
+        animate(make_planet(stage, *planets[0], 14, kX, kY).halo,
+                {set_glow, 40, 220, 900, 0, true});
+    }
 }
 
-void occultation(lv_obj_t* stage) {
+void occultation(lv_obj_t* stage, const Planets& planets) {
     // The Moon slides over a planet or a star, which goes out at its edge and comes back on the
     // other side. From right to left, the way the Moon moves seen from the northern hemisphere.
-    lv_obj_t* hidden = disc(stage, 8, 0xFFF4D6, kSize / 2, kStageHeight / 2 - 10);
-    glow(hidden, 0xFFE2A0, 10);
-    lv_obj_t* body = disc(stage, 88, 0xE8EAEE, kSize + 60, kStageHeight / 2);
-    glow(body, 0x9098A8, 16);
-    animate(body, {set_x, kSize + 16, -88 - 16, 9000, 0, false, 600});
+    if (planets.empty()) {
+        make_star(stage, kSize / 2, kStageHeight / 2 - 10);
+    } else {
+        make_planet(stage, *planets[0], 12, kSize / 2, kStageHeight / 2 - 10);
+    }
+    const Body body = make_moon(stage, 0x9098A8, 16, kSize, kStageHeight / 2);
+    animate(body.box, {set_x, kSize, -2 * body.half, 9000, 0, false, 600});
 }
 
-void planet(lv_obj_t* stage) {
+void planet(lv_obj_t* stage, const Planets& planets) {
+    if (!planets.empty()) {
+        const Body body = make_planet(stage, *planets[0], 30, kSize / 2, kStageHeight / 2);
+        animate(body.halo, {set_glow, 60, 230, 1800, 0, true});
+        return;
+    }
+    // A planet that could be any: a plain disc and its ring.
     lv_obj_t* ring = lv_obj_create(stage);
     lv_obj_remove_style_all(ring);
     lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
@@ -203,16 +296,42 @@ void planet(lv_obj_t* stage) {
     animate(body, {set_opa, 190, 255, 1800, 0, true});
 }
 
-void conjunction(lv_obj_t* stage) {
+void conjunction(lv_obj_t* stage, const Planets& planets) {
     // Two planets drifting together until they almost touch, then apart again.
+    constexpr uint32_t kDrift = 3200;
+    constexpr uint32_t kPause = 300;
+    if (!planets.empty()) {
+        constexpr int32_t kGap = 3;  // Left on each side of the middle.
+        constexpr int32_t kFar = 84;
+        const PlanetImage& first = *planets[0];
+        const Body left = make_planet(stage, first, 12, 0, kStageHeight / 2 - 6);
+        const int32_t left_near = first.image.header.w / 2 + kGap;
+        animate(left.box, {set_x, kSize / 2 - kFar - left.half, kSize / 2 - left_near - left.half,
+                           kDrift, 0, true, kPause});
+        // With a star, only the planet is known.
+        lv_obj_t* other = nullptr;
+        int32_t other_half = 4;
+        int32_t right_near = other_half + kGap;
+        if (planets.size() > 1) {
+            const Body right = make_planet(stage, *planets[1], 12, 0, kStageHeight / 2 + 6);
+            other = right.box;
+            other_half = right.half;
+            right_near = planets[1]->image.header.w / 2 + kGap;
+        } else {
+            other = make_star(stage, 0, kStageHeight / 2 + 6);
+        }
+        animate(other, {set_x, kSize / 2 + kFar - other_half, kSize / 2 + right_near - other_half,
+                        kDrift, 0, true, kPause});
+        return;
+    }
     lv_obj_t* venus = disc(stage, 14, 0xFFF4D6, 0, 0);
     glow(venus, 0xFFE2A0, 14);
     lv_obj_t* jupiter = disc(stage, 22, 0xE0B98A, 0, 0);
     glow(jupiter, 0xD9944E, 12);
     lv_obj_set_y(venus, kStageHeight / 2 - 14);
     lv_obj_set_y(jupiter, kStageHeight / 2 - 6);
-    animate(venus, {set_x, 30, kSize / 2 - 18, 3200, 0, true, 300});
-    animate(jupiter, {set_x, kSize - 52, kSize / 2 - 2, 3200, 0, true, 300});
+    animate(venus, {set_x, 30, kSize / 2 - 18, kDrift, 0, true, kPause});
+    animate(jupiter, {set_x, kSize - 52, kSize / 2 - 2, kDrift, 0, true, kPause});
 }
 
 // Aurora: curtains of light. Each curtain is a row of vertical rays, bright at their foot and
@@ -275,7 +394,8 @@ void aurora(lv_obj_t* stage) {
 
 void meteors(lv_obj_t* stage) {
     // Streaks falling down and to the left, staggered, each a short line that fades.
-    static const lv_point_precise_t kStreak[] = {{0, 0}, {34, -17}};
+    // No negative coordinates: LVGL cuts what is drawn outside the line's own box.
+    static const lv_point_precise_t kStreak[] = {{0, 17}, {34, 0}};
     for (int i = 0; i < 5; ++i) {
         lv_obj_t* line = lv_line_create(stage);
         lv_line_set_points(line, kStreak, 2);
@@ -397,7 +517,7 @@ void on_tap(lv_event_t*) {
 }  // namespace
 
 void event_animation_play(const std::string& kind, Importance importance, const std::string& title,
-                          const std::string& moment) {
+                          const std::string& moment, const std::vector<std::string>& bodies) {
     close_overlay();
     g_overlay = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(g_overlay);
@@ -412,6 +532,15 @@ void event_animation_play(const std::string& kind, Importance importance, const 
     lv_obj_set_clickable(stage, false);
 
     const AnimationFamily family = animation_family(kind);
+    // Alone on the stage, or beside something else.
+    const PlanetSize size =
+        family == AnimationFamily::Planet ? PlanetSize::Large : PlanetSize::Small;
+    Planets planets;  // Those the firmware has a picture of.
+    for (const std::string& key : bodies) {
+        if (const PlanetImage* image = planet_image(key, size)) {
+            planets.push_back(image);
+        }
+    }
     if (family != AnimationFamily::Sky) {
         stars(stage, kStars);
     }
@@ -430,16 +559,16 @@ void event_animation_play(const std::string& kind, Importance importance, const 
             lunar_eclipse(stage);
             break;
         case AnimationFamily::Moon:
-            moon(stage);
+            moon(stage, planets);
             break;
         case AnimationFamily::Occultation:
-            occultation(stage);
+            occultation(stage, planets);
             break;
         case AnimationFamily::Conjunction:
-            conjunction(stage);
+            conjunction(stage, planets);
             break;
         case AnimationFamily::Planet:
-            planet(stage);
+            planet(stage, planets);
             break;
         case AnimationFamily::Aurora:
             aurora(stage);

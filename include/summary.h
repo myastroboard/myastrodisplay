@@ -79,6 +79,8 @@ struct Event {
     std::string title;          // In the user's language.
     Importance importance = Importance::Low;
     std::optional<int> alert_min;  // Reminder this many minutes before "at".
+    // The planets it is about, keys as Planet::key; empty for other events and older servers.
+    std::vector<std::string> bodies;
 };
 
 // One hour of the "Next hours" screen (the summary's "weather"), metric units.

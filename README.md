@@ -47,7 +47,13 @@ family.
   </tr>
   <tr>
     <td><img src="docs/images/event_moon.png" width="240" alt="Event animation: the crescent Moon beside Jupiter, at 02:10"></td>
+    <td><img src="docs/images/event_occultation.png" width="240" alt="Event animation: the Moon about to hide Saturn, in 8 min"></td>
     <td><img src="docs/images/alert_clearing.png" width="240" alt="Sky alert: the clouds parting over the stars, sky clearing, GO 86"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/event_aurora.png" width="240" alt="Event animation: green and violet curtains of an aurora, Kp 8, happening now"></td>
+    <td><img src="docs/images/event_eclipse.png" width="240" alt="Event animation: the Moon turned copper by a total eclipse, happening now"></td>
+    <td><img src="docs/images/event_jupiter.png" width="240" alt="Event animation: Jupiter, its bands and its red spot, at opposition, at 23:40"></td>
   </tr>
 </table>
 
@@ -127,7 +133,8 @@ pio test -e native           # host tests, needs g++ on the PATH
 
 The fonts in `src/fonts/` are generated from Montserrat (`assets/fonts/`, SIL OFL 1.1) by
 `node scripts/gen_fonts.mjs` (Node.js), the Moon in `src/images/` from MyAstroBoard's texture
-(`assets/moon/`) by `node scripts/gen_moon.mjs`. Pin assignments, with their Waveshare sources, are in
+(`assets/moon/`) by `node scripts/gen_moon.mjs`, and the planets from its drawings (`assets/planets/`) by
+`node scripts/gen_planets.mjs`. Pin assignments, with their Waveshare sources, are in
 `include/board.h`.
 
 Setup, checks and how dependencies are updated: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -166,8 +173,9 @@ That page is the source of truth; `test/fixtures/summary_v1.json` is a sample pa
 | `src/`, `include/` | Firmware (PlatformIO, Arduino-ESP32 + LVGL 9) | AGPL-3.0 |
 | `partitions.csv` | Flash layout: two OTA slots with rollback | AGPL-3.0 |
 | `assets/fonts/` | Montserrat TTF files the firmware fonts are generated from | SIL OFL 1.1 |
-| `assets/moon/` | Moon texture of the *Moon* screen, copied from MyAstroBoard: cropped from NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) colour map | NASA's Scientific Visualization Studio, [not copyrighted in the US](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
-| `scripts/` | Developer scripts (font and Moon image generation) | AGPL-3.0 |
+| `assets/moon/` | Moon texture of the *Moon* screen and the event animations, copied from MyAstroBoard: cropped from NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) colour map | NASA's Scientific Visualization Studio, [not copyrighted in the US](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
+| `assets/planets/` | Planet drawings of the event animations, copied from MyAstroBoard (`static/img/bodies/`) | AGPL-3.0 |
+| `scripts/` | Developer scripts (font, Moon and planet image generation) | AGPL-3.0 |
 | `test/` | Firmware tests and fixtures | AGPL-3.0 |
 | `enclosure/` | 3D-printed "lunar pebble" enclosure: multicolor 3MF, STL (plain variant included), STEP, parametric Python source | CC BY-SA 4.0 |
 | `docs/` | Firmware documentation: [hardware](docs/hardware.md), [decisions (ADR)](docs/adr/), [privacy](docs/PRIVACY.md) | AGPL-3.0 |

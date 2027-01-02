@@ -270,7 +270,7 @@ std::string moment_text(const mad::Event& event, const mad::EventStatus& status)
 void play_event(const mad::Event& event, const mad::EventStatus& status, bool replay) {
     const std::string moment = moment_text(event, status);
     MAD_LOGI(kTag, "event animation: %s (%s)", event.kind.c_str(), moment.c_str());
-    mad::event_animation_play(event.kind, event.importance, event.title, moment);
+    mad::event_animation_play(event.kind, event.importance, event.title, moment, event.bodies);
     g_shown = {mad::event_key(event), event.importance, status.phase, replay};
     g_shown_since_ms = millis();
 }

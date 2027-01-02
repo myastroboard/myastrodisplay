@@ -9,10 +9,13 @@
 // malloc, every block under 4 KB (most widgets, styles, label texts) went to internal RAM, and the
 // screens left too small a block there for a TLS handshake (HTTPS server, update check).
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
-#define LV_MEM_SIZE (1024U * 1024U)
 #ifdef ESP_PLATFORM
+#define LV_MEM_SIZE (1024U * 1024U)
 #define LV_MEM_POOL_INCLUDE <esp_heap_caps.h>
 #define LV_MEM_POOL_ALLOC(size) heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+#else
+// The README screenshots: their PNG encoder takes its memory from the same pool.
+#define LV_MEM_SIZE (4U * 1024U * 1024U)
 #endif
 #define LV_USE_STDLIB_STRING LV_STDLIB_CLIB
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_CLIB

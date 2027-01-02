@@ -39,6 +39,7 @@ std::string str(JsonVariantConst value) {
 constexpr std::size_t kMaxHourly = 24;
 constexpr std::size_t kMaxRotation = 4;
 constexpr std::size_t kMaxEvents = 6;
+constexpr std::size_t kMaxBodies = 4;
 constexpr std::size_t kMaxWeather = 12;
 constexpr std::size_t kMaxNights = 7;
 constexpr std::size_t kMaxTargets = 5;
@@ -392,6 +393,11 @@ ParseError parse_summary(const char* json, std::size_t length, Summary& out) {
         event.title = str(item["title"]);
         event.importance = parse_importance(str(item["importance"]));
         event.alert_min = opt_int(item["alert_min"]);
+        for (JsonVariantConst body : item["bodies"].as<JsonArrayConst>()) {
+            if (event.bodies.size() < kMaxBodies && body.is<const char*>()) {
+                event.bodies.push_back(str(body));
+            }
+        }
         parsed.events.push_back(std::move(event));
     }
     parse_new_blocks(root, parsed);

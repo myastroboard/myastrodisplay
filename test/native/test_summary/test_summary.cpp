@@ -407,6 +407,30 @@ void test_plan_absent_or_unknown() {
     TEST_ASSERT_FALSE(summary.plan->progress_pct.has_value());
 }
 
+/** The planets of an event are read by key, unknown ones included; none from an older server. */
+void test_event_bodies_read() {
+    Summary summary;
+    parse(R"({"api": 1, "events": [
+              {"kind": "planetary_conjunction", "bodies": ["venus", 7, null, "planet_x"]},
+              {"kind": "iss_pass", "bodies": []},
+              {"kind": "planetary_opposition"},
+              {"kind": "planetary_opposition", "bodies": null},
+              {"kind": "planetary_opposition", "bodies": "mars"}]})",
+          summary);
+    TEST_ASSERT_EQUAL_UINT(5, summary.events.size());
+    TEST_ASSERT_EQUAL_UINT(2, summary.events[0].bodies.size());
+    TEST_ASSERT_EQUAL_STRING("venus", summary.events[0].bodies[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("planet_x", summary.events[0].bodies[1].c_str());
+    for (std::size_t i = 1; i < summary.events.size(); ++i) {
+        TEST_ASSERT_TRUE(summary.events[i].bodies.empty());
+    }
+
+    parse(R"({"api": 1, "events": [{"kind": "planetary_conjunction",
+              "bodies": ["mars", "mars", "mars", "mars", "mars", "mars"]}]})",
+          summary);
+    TEST_ASSERT_EQUAL_UINT(4, summary.events[0].bodies.size());
+}
+
 /** Lists are capped, and an event without a readable time keeps its other fields. */
 void test_lists_capped() {
     std::string events;
@@ -496,6 +520,7 @@ int main() {
     RUN_TEST(test_night_blocks_read);
     RUN_TEST(test_rotation_read);
     RUN_TEST(test_plan_absent_or_unknown);
+    RUN_TEST(test_event_bodies_read);
     RUN_TEST(test_lists_capped);
     RUN_TEST(test_escaped_titles_decoded);
     return UNITY_END();

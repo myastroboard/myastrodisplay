@@ -10,10 +10,12 @@ adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Events: a planet or a bright star hidden by the Moon has its own animation, the Moon sliding over it.
   MyAstroBoard announces them from 1.11 on.
+- Event animations: the real Moon, with its phases and its copper eclipse, and each planet as MyAstroBoard draws it,
+  instead of plain discs. Naming the planet needs MyAstroBoard 1.11; before, it stays a plain disc.
 
 ### Fixes
 
-- None.
+- Meteor shower animation: the meteors are full streaks, not small dashes.
 
 ### Breaking changes
 

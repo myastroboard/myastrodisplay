@@ -219,10 +219,43 @@ int main() {
     // The Moon near Jupiter, later in the night: its time under the scene.
     const mad::Event& conjunction = summary.events.at(2);
     mad::event_animation_play(conjunction.kind, conjunction.importance, conjunction.title,
-                              conjunction.t);
-    run(3300);  // The shadow sweeps across in 5 s: a crescent by now.
+                              conjunction.t, conjunction.bodies);
+    run(1900);  // The phases of a month pass in 10 s: a thick crescent by now.
     ok &= save("event_moon");
     mad::event_animation_close();
+
+    // Not in the night's events: drawn for the picture, each at a telling moment.
+    const std::string now = summary.label("happening_now", "Happening now");
+    const struct {
+        const char* file;
+        const char* kind;
+        const char* title;
+        std::string moment;
+        std::vector<std::string> bodies;
+        uint32_t ms;
+    } pictures[] = {
+        {"event_occultation",
+         "lunar_occultation",
+         "Saturn hidden by the Moon",
+         mad::fill_placeholder(summary.label("in_minutes", "in {n} min"), "n", "8"),
+         {"saturn"},
+         3250},
+        {"event_aurora", "aurora", "Aurora possible, Kp 8", now, {}, 2050},
+        {"event_eclipse", "lunar_eclipse", "Total lunar eclipse", now, {}, 3000},
+        {"event_jupiter",
+         "planetary_opposition",
+         "Jupiter at opposition",
+         "23:40",
+         {"jupiter"},
+         1800},
+    };
+    for (const auto& picture : pictures) {
+        mad::event_animation_play(picture.kind, mad::Importance::High, picture.title,
+                                  picture.moment, picture.bodies);
+        run(picture.ms);
+        ok &= save(picture.file);
+        mad::event_animation_close();
+    }
 
     return ok ? 0 : 1;
 }

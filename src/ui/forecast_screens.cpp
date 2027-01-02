@@ -7,8 +7,7 @@
 
 #include "fonts.h"
 #include "format.h"
-#include "moon_phase.h"
-#include "moon_texture.h"
+#include "moon_canvas.h"
 #include "ui_style.h"
 
 namespace mad {
@@ -239,12 +238,11 @@ void create_nights() {
 
 // --- Moon -------------------------------------------------------------------------------------
 
-constexpr int32_t kMoonSize = kMoonTextureSize;
+constexpr int32_t kMoonSize = kMoonCanvasSize;
 constexpr int32_t kMoonTop = 30;
 constexpr int32_t kNextTop = 182;
 constexpr int32_t kNextLine = 18;
 constexpr int32_t kNextWidth = kContentWidth / 2;
-constexpr float kMoonShadow = 0.7F;  // How much the dark side is darkened, as on MyAstroBoard.
 
 struct MoonWidgets {
     lv_obj_t* screen = nullptr;
@@ -271,13 +269,8 @@ void create_moon() {
     lv_obj_set_style_shadow_width(glow, 18, 0);
     lv_obj_set_style_shadow_color(glow, lv_color_hex(0x9098A8), 0);
     lv_obj_set_style_shadow_opa(glow, LV_OPA_40, 0);
-    m.canvas = lv_canvas_create(m.screen);
+    m.canvas = moon_canvas_create(m.screen);
     lv_obj_set_pos(m.canvas, (kWidth - kMoonSize) / 2, kMoonTop);
-    lv_draw_buf_t* pixels =
-        lv_draw_buf_create(kMoonSize, kMoonSize, LV_COLOR_FORMAT_ARGB8888, LV_STRIDE_AUTO);
-    if (pixels != nullptr) {
-        lv_canvas_set_draw_buf(m.canvas, pixels);
-    }
 
     m.phase = make_label(m.screen, &mad_font_20, kContentWidth, kColorText);
     lv_obj_align(m.phase, LV_ALIGN_TOP_MID, 0, kMoonTop + kMoonSize + 10);
@@ -293,33 +286,6 @@ void create_moon() {
         m.countdowns[i] = make_label(m.screen, &mad_font_14, kNextWidth, kColorText);
         lv_obj_set_pos(m.countdowns[i], x, kNextTop + 2 * kNextLine);
     }
-}
-
-// Draws the Moon's texture, its unlit part darkened. Without the direction, the place of the
-// shadow would be a guess: the whole disc, dimmed to the phase.
-void draw_moon(lv_obj_t* canvas, int phase_pct, std::optional<bool> waxing) {
-    lv_draw_buf_t* pixels = lv_canvas_get_draw_buf(canvas);
-    if (pixels == nullptr) {
-        return;
-    }
-    constexpr float kPixel = 2.0F / kMoonSize;  // The disc has a radius of 1.
-    const float dimmed = static_cast<float>(std::clamp(phase_pct, 0, 100)) / 100.0F;
-    const uint8_t* texture = kMoonTexture;
-    for (int32_t row = 0; row < kMoonSize; ++row) {
-        auto* out = static_cast<lv_color32_t*>(lv_draw_buf_goto_xy(pixels, 0, row));
-        const float y = (static_cast<float>(row) + 0.5F) * kPixel - 1.0F;
-        for (int32_t column = 0; column < kMoonSize; ++column, texture += 3) {
-            const float x = (static_cast<float>(column) + 0.5F) * kPixel - 1.0F;
-            const float lit = waxing ? moon_lit(x, y, phase_pct, *waxing, kPixel) : dimmed;
-            const float light = 1.0F - kMoonShadow * (1.0F - lit);
-            out[column].red = static_cast<uint8_t>(static_cast<float>(texture[0]) * light);
-            out[column].green = static_cast<uint8_t>(static_cast<float>(texture[1]) * light);
-            out[column].blue = static_cast<uint8_t>(static_cast<float>(texture[2]) * light);
-            out[column].alpha = static_cast<uint8_t>(255.0F * moon_disc_coverage(x, y, kPixel));
-        }
-    }
-    lv_draw_buf_flush_cache(pixels, nullptr);
-    lv_obj_invalidate(canvas);
 }
 
 }  // namespace
@@ -434,7 +400,7 @@ void moon_screen_update(const Summary& summary, std::optional<int64_t> today) {
     MoonWidgets& m = g_moon;
     lv_label_set_text(m.title, summary.label("moon", "Moon"));
 
-    draw_moon(m.canvas, summary.moon_phase_pct.value_or(0), summary.moon_waxing);
+    moon_canvas_draw(m.canvas, summary.moon_phase_pct.value_or(0), summary.moon_waxing);
 
     std::string text = format_percent(summary.moon_phase_pct);
     if (summary.moon_waxing) {
